@@ -3150,7 +3150,10 @@ function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');cl
 function go(tab){ui.via=true;ui.co=null;ui.pj=null;if(tab==='settings'&&ui.tab!=='settings')ui.back=ui.tab;if(LIBS.includes(tab)){ui.lib=tab;tab='lib'}if(SUBS.includes(tab)){ui.sub=tab;tab='career'}ui.tab=tab;if(tab==='settings')renderSettings();render();scrollTo(0,0);snap()}
 
 $('gear').addEventListener('click',()=>go(ui.tab==='settings'?ui.back:'settings'));
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');b&&go(b.dataset.tab)});
+/* 보고 있는 탭을 한 번 더 누르면 그 탭의 첫 화면(플래너는 오늘)으로 */
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;const k=b.dataset.tab;
+  if(k===ui.tab){Object.assign(ui,{home:{hview:'day'},career:{sub:'glance'},proj:{psub:'on'},health:{hsub:'w',ho:''},assets:{asub:'sum'}}[k]||{});if(k==='home'){viewDay=todayStr();wkAt=wkMon(viewDay);ensureDay()}}
+  go(k)});
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
   const sb=e.target.closest('[data-sub]');if(sb){go(sb.dataset.sub);return}
@@ -3386,22 +3389,26 @@ $('addLog').addEventListener('click',()=>openConfirm('log',{date:'',title:'',whe
 function snap(){hot?.snapshot?.(()=>({tab:ui.tab,back:ui.back,sub:ui.sub,lib:ui.lib,hsub:ui.hsub,asub:ui.asub,hview:ui.hview,week:{good:$('wGood').value,next:$('wNext').value},appFilter:ui.appFilter,viewDay}))}
 $('wGood').addEventListener('input',snap);$('wNext').addEventListener('input',snap);
 function setDay(s){viewDay=s;wkAt=wkMon(s);render();snap();ensureDay()}
+/* 내용이 짧아도 빈 곳까지 밀리게 화면 전체에서 받되, 아래 메뉴와 떠 있는 창은 뺌 */
+const swOk=(el,t)=>!el.hidden&&(el.contains(t)||t===document.documentElement||t===document.body||!!t.contains?.(el));
 /* 커리어·헬스·자산: 옆으로 밀면 옆의 세부 탭으로. 회사 화면에서는 오른쪽으로 밀면 목록으로 */
-for(const [v,bar] of [['v-career','subSeg'],['v-proj','pTabs'],['v-health','hTabs'],['v-assets','aTabs']]){let s0=null;const el=$(v);
+for(const [v,bar] of [['v-home','hSeg'],['v-career','subSeg'],['v-proj','pTabs'],['v-health','hTabs'],['v-assets','aTabs']]){let s0=null;const el=$(v);
   /* 화면 가장자리는 폰의 뒤로 가기 몫, 입력 칸과 옆으로 움직이는 줄은 제자리 */
-  const own=t=>{if(t.closest('input,textarea,select'))return true;for(let x=t;x&&x!==el;x=x.parentElement)if(x.scrollWidth>x.clientWidth+4&&/auto|scroll/.test(getComputedStyle(x).overflowX))return true;return false};
-  el.addEventListener('touchstart',e=>{const t=e.touches[0];s0=e.touches.length>1||t.clientX<24||t.clientX>innerWidth-24||own(e.target)?null:[t.clientX,t.clientY,Date.now()]},{passive:true});
-  el.addEventListener('touchcancel',()=>{s0=null},{passive:true});
-  el.addEventListener('touchend',e=>{if(!s0)return;const t=e.changedTouches[0],dx=t.clientX-s0[0],dy=t.clientY-s0[1],ms=Date.now()-s0[2];s0=null;
+  const own=t=>{if(t.closest('input,textarea,select,.daynav'))return true;for(let x=t;x&&x!==el;x=x.parentElement)if(x.scrollWidth>x.clientWidth+4&&/auto|scroll/.test(getComputedStyle(x).overflowX))return true;return false};
+  document.addEventListener('touchstart',e=>{const t=e.touches[0];s0=!swOk(el,e.target)||e.touches.length>1||t.clientX<24||t.clientX>innerWidth-24||own(e.target)?null:[t.clientX,t.clientY,Date.now()]},{passive:true});
+  document.addEventListener('touchcancel',()=>{s0=null},{passive:true});
+  document.addEventListener('touchend',e=>{if(!s0)return;const t=e.changedTouches[0],dx=t.clientX-s0[0],dy=t.clientY-s0[1],ms=Date.now()-s0[2];s0=null;
     if(Math.abs(dx)<60||Math.abs(dy)>Math.abs(dx)*.6||ms>800||$('scrim').classList.contains('open'))return;
     if(v==='v-career'&&ui.co){if(dx>0)$('coBack').click();return}if(v==='v-proj'&&ui.pj){if(dx>0)$('pjBack').click();return}
     const bs=[...$(bar).children],i=bs.findIndex(b=>b.getAttribute('aria-pressed')==='true'),nx=bs[i+(dx<0?1:-1)];if(i<0||!nx)return;
     nx.click();scrollTo(0,0);
-    const body=v==='v-career'?$('v-'+ui.sub):$(bar).nextElementSibling,c=dx<0?'slL':'slR';body.classList.remove('slL','slR');void body.offsetWidth;body.classList.add(c);setTimeout(()=>body.classList.remove(c),260)},{passive:true})}
+    const body=v==='v-career'?$('v-'+ui.sub):v==='v-home'?$(ui.hview+'View'):$(bar).nextElementSibling,c=dx<0?'slL':'slR';body.classList.remove('slL','slR');void body.offsetWidth;body.classList.add(c);setTimeout(()=>body.classList.remove(c),260)},{passive:true})}
 /* 고른 세부 탭이 줄 밖에 있으면 보이는 곳으로 */
 function showTab(id){const b=$(id).querySelector('[aria-pressed=true]');if(!b)return;const l=b.offsetLeft-$(id).offsetLeft,p=$(id);if(l<p.scrollLeft||l+b.offsetWidth>p.scrollLeft+p.clientWidth)p.scrollLeft=l-(p.clientWidth-b.offsetWidth)/2}
-{let sx=0,sy=0;const h=$('v-home');h.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
-h.addEventListener('touchend',e=>{if(e.target.closest('input,textarea,#week'))return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(ui.hview!=='note'&&Math.abs(dx)>70&&Math.abs(dy)<40)ui.hview==='cal'?calGo(dx<0?1:-1):setDay(addDays(viewDay,(dx<0?1:-1)*(ui.hview==='week'?7:1)))},{passive:true})}
+/* 플래너는 맨 위 날짜를 밀면 날짜가(이번 주는 한 주, 달력은 한 달) 넘어감. 그 아래를 밀면 위에서처럼 옆 탭으로 */
+{let s=null;const h=document.querySelector('#v-home .daynav');h.addEventListener('touchstart',e=>{const t=e.touches[0];s=e.touches.length>1||t.clientX<24||t.clientX>innerWidth-24?null:[t.clientX,t.clientY]},{passive:true});
+h.addEventListener('touchcancel',()=>{s=null},{passive:true});
+h.addEventListener('touchend',e=>{if(!s)return;const t=e.changedTouches[0],dx=t.clientX-s[0],dy=t.clientY-s[1];s=null;if(Math.abs(dx)<50||Math.abs(dy)>Math.abs(dx)*.6)return;const n=dx<0?1:-1;ui.hview==='cal'?calGo(n):setDay(addDays(viewDay,n*(ui.hview==='week'?7:1)))},{passive:true})}
 function start(d){
   if(d&&typeof d==='object'){if(TABS.includes(d.tab))ui.tab=d.tab;if(TABS.includes(d.back)&&d.back!=='settings')ui.back=d.back;if(LIBS.includes(d.lib)||d.lib==='')ui.lib=d.lib;for(const k of [d.tab,d.sub]){if(LIBS.includes(k)){ui.lib=k;ui.sub='lib'}else if(SUBS.includes(k))ui.sub=k;else continue;if(k===d.tab)ui.tab='career'}if(['week','note','cal'].includes(d.hview))ui.hview=d.hview;if(['w','m','q','a'].includes(d.hsub))ui.hsub=d.hsub;else if(['diet','wt'].includes(d.hsub))ui.hsub='body';if(['sum','map','log','rule'].includes(d.asub))ui.asub=d.asub;if(typeof d.appFilter==='string')ui.appFilter=d.appFilter;if(typeof d.viewDay==='string'&&parseD(d.viewDay))viewDay=d.viewDay;}
   render();snap();
