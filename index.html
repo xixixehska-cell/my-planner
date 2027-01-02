@@ -893,7 +893,7 @@ nav.tabs button,.ctabs button{position:relative}nav.tabs button .mk.up{top:9px;l
 
   <section id="v-proj" hidden><div class="ctabs" id="pTabs"><button type="button" data-psub="on" aria-pressed="true">진행 중</button><button type="button" data-psub="end" aria-pressed="false">끝난 것</button></div><div id="pBody"></div></section>
   <section id="v-settings" hidden><div class="ctabs"><span class="ctt">설정</span></div><div class="card" id="settingsBody"></div></section>
-  <section id="v-health" hidden><div class="ctabs" id="hTabs"><button type="button" data-hsub="d" aria-pressed="false">오늘</button><button type="button" data-hsub="w" aria-pressed="false">주</button><button type="button" data-hsub="m" aria-pressed="false">한 달</button><button type="button" data-hsub="q" aria-pressed="false">석 달</button><button type="button" data-hsub="a" aria-pressed="false">전체</button></div><div id="hBody"></div></section>
+  <section id="v-health" hidden><div class="ctabs" id="hTabs"><button type="button" data-hper="d" aria-pressed="false">오늘</button><button type="button" data-hper="w" aria-pressed="false">주</button><button type="button" data-hper="m" aria-pressed="false">한 달</button><button type="button" data-hper="a" aria-pressed="false">전체</button></div><div id="hBody"></div></section>
   <section id="v-assets" hidden><div class="ctabs" id="aTabs"><button type="button" data-asub="sum" aria-pressed="false">한눈에</button><button type="button" data-asub="map" aria-pressed="false">돈 지도</button><button type="button" data-asub="log" aria-pressed="false">기록</button><button type="button" data-asub="rule" aria-pressed="false">원칙</button></div><div id="aBody"></div></section>
 </div>
 
@@ -2973,9 +2973,8 @@ async function saveTtLog(){const v=$('ttT').value.trim();if(!v){toast('내용을
 const hsec=(t,r)=>`<div class="hsec"><span>${t}</span>${r||''}</div>`;
 function hzDayView(){const t=todayStr(),d=ui.hday&&ui.hday<=t?ui.hday:t,h=hOf(store.days[d]),H=store.health,[did,n]=hzDay(d,t),ms=h.meals.slice().sort((a,b)=>(MEALNAMES.indexOf(a.meal)+9)%9-(MEALNAMES.indexOf(b.meal)+9)%9),[tk,tp]=dietSum(ms),dd=parseD(d),lab=x=>hsec(x);
   let html=`<div class="hdn"><button type="button" data-hday="-1" aria-label="전날">‹</button><b>${dd.getMonth()+1}월 ${dd.getDate()}일 (${WD[dd.getDay()]})</b><button type="button" data-hday="1" aria-label="다음 날"${d>=t?' disabled':''}>›</button></div>${d<t?'<button class="link hdt" type="button" data-hday="0">오늘로</button>':''}`;
-  const T=d===t?hzTiles():null,eN=T?T.N:n,eK=T?T.K:did,PR=['d','w','m','q'].includes(ui.hper)?ui.hper:'d';let pc=[eN?Math.round(eK/eN*100):null,H.kcal?Math.round(tk/H.kcal*100):null,H.pmin?Math.round(tp/H.pmin*100):null];
-  html+=`<div class="hper">${[['d',d===t?'오늘':'이날'],['w','주'],['m','한 달'],['q','석 달']].map(([k,l])=>`<button type="button" data-hper="${k}" aria-pressed="${PR===k}">${l}</button>`).join('')}</div>`;
-  if(PR!=='d'){const g=hzGoal(PR),rg=PR==='w'?wkOf(t).filter(x=>x<=t):Array.from({length:PR==='m'?30:91},(_,i)=>addDays(t,-i)),days=Math.max(1,rg.filter(x=>hOf(store.days[x]).meals.length).length);g.pc=[g.pc[0],H.kcal?Math.round(g.k/(H.kcal*days)*100):null,H.pmin?Math.round(g.p/(H.pmin*days)*100):null];const sr=(i,nm,v,gs)=>`<div class="hsr"${gs?` data-gset="${gs}" role="button" tabindex="0"`:''}><i style="background:${HZC[i]}"></i><span>${nm}</span><b>${v}</b></div>`;
+  const T=d===t?hzTiles():null,eN=T?T.N:n,eK=T?T.K:did,PR=['d','w','m','a'].includes(ui.hper)?ui.hper:'d';let pc=[eN?Math.round(eK/eN*100):null,H.kcal?Math.round(tk/H.kcal*100):null,H.pmin?Math.round(tp/H.pmin*100):null];
+  if(PR!=='d'){const g=hzGoal(PR),rg=PR==='w'?wkOf(t).filter(x=>x<=t):PR==='a'?Object.keys(store.days).filter(x=>x<=t):Array.from({length:30},(_,i)=>addDays(t,-i)),days=Math.max(1,rg.filter(x=>hOf(store.days[x]).meals.length).length);g.pc=[g.pc[0],H.kcal?Math.round(g.k/(H.kcal*days)*100):null,H.pmin?Math.round(g.p/(H.pmin*days)*100):null];const sr=(i,nm,v,gs)=>`<div class="hsr"${gs?` data-gset="${gs}" role="button" tabindex="0"`:''}><i style="background:${HZC[i]}"></i><span>${nm}</span><b>${v}</b></div>`;
     html+=`<div class="htop">${hzRing(g.pc).replace('class="hzr"','class="hzr sm"')}<div class="hside">${sr(0,'운동',g.plan?g.did+' / '+g.plan+'<small>번</small>':'—')}${sr(1,'칼로리','<small>하루 평균 </small>'+Math.round(g.k/days).toLocaleString()+'<small> / '+H.kcal.toLocaleString()+'</small>','f')}${sr(2,'단백질','<small>하루 평균 </small>'+Math.round(g.p/days)+'<small> / '+H.pmin+'g</small>','p')}</div></div>`+hzPath(PR,g.from)}
   else{
   const sr=(i,nm,v,g)=>`<div class="hsr"${g?` data-gset="${g}" role="button" tabindex="0"`:''}><i style="background:${HZC[i]}"></i><span>${nm}</span><b>${v}</b></div>`;
@@ -2988,7 +2987,7 @@ function hzDayView(){const t=todayStr(),d=ui.hday&&ui.hday<=t?ui.hday:t,h=hOf(st
   return html}
 /* 고리: 숫자가 바뀔 때만 이전 값에서 0.4초 동안 차오름. 처음 열 때는 그대로 */
 function hzAnim(){const P=window.__hzP||(window.__hzP={});document.querySelectorAll('#hBody .hzr.sm .rf').forEach(c=>{const i=c.dataset.i,L=+c.dataset.l,f=+c.dataset.f,a=P[i];P[i]=f;if(a===undefined||a===f)return;c.style.transition='none';c.setAttribute('stroke-opacity','1');c.setAttribute('stroke-dasharray',(L*a).toFixed(1)+' '+L);c.getBoundingClientRect();c.style.transition='stroke-dasharray .4s ease';c.setAttribute('stroke-dasharray',(L*f).toFixed(1)+' '+L);if(!f)setTimeout(()=>c.setAttribute('stroke-opacity','0'),420)})}
-function renderHealth(){const k='d',t=todayStr(),o=ui.ho;$('hTabs').hidden=true;
+function renderHealth(){const k='d',t=todayStr(),o=ui.ho,hp=['d','w','m','a'].includes(ui.hper)?ui.hper:'d';document.querySelectorAll('#hTabs [data-hper]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.hper===hp));
   if(k==='d'){$('hBody').innerHTML=hzDayView();hzAnim();return}
   const g=hzGoal(k);
   const cell=(a,n,i)=>`<button type="button" data-ho="${a}" aria-expanded="${o===a}"><em><i style="background:${HZC[i]}"></i>${n}</em><b>${g.pc[i]===null?'—':g.pc[i]+'<small>%</small>'}</b></button>`;
@@ -3162,7 +3161,7 @@ function openExtra(id){
 let setSub='',setIn='';
 const onoff=v=>v?'켜짐':'꺼짐';
 /* 새로워진 것: 올릴 때마다 v를 바꾸고 사용하는 데 달라진 것만 짧게 */
-const NEWS={v:'43',t:['헬스가 한 페이지가 됐어요. 고리 위 오늘·주·한 달·석 달을 누르면 그 기간 숫자와 몸무게 흐름이 보여요.','숫자·운동·식단 세 덩어리로 정리했어요. 몸무게는 고리 옆 줄을 누르면 적어요.','루틴 고르기·고치기는 운동 제목 옆 루틴 ▾ 안에 있어요.']};
+const NEWS={v:'43',t:['헬스가 한 페이지가 됐어요. 위의 오늘·주·한 달·전체를 누르거나 옆으로 밀면 고리와 숫자가 그 기간으로 바뀌어요.','숫자·운동·식단 세 덩어리로 정리했어요. 몸무게는 고리 옆 줄을 누르면 적어요.','루틴 고르기·고치기는 운동 제목 옆 루틴 ▾ 안에 있어요.']};
 /* 작은 마름모: 앱이 새로 찾은 것·새로워진 것은 보면 사라지고, 사람이 고쳐야 할 문제는 고치면 사라짐.
    잠깐 인터넷이 끊긴 것이나 늘 보이는 할 일(빈 답변, 면접 날짜)에는 띄우지 않음. [메뉴, 안쪽 탭, 줄] */
 function mkList(){const L=[],o=config.seen||{},C=config.caseOff?[]:store.cases.cand.map(c=>c.k);
