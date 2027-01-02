@@ -2406,8 +2406,16 @@ async function repEvery(rid,pid,{text,memo,tm,te,ar}){const o=config.repeats.fin
 async function repStop(rid){config.repeats=config.repeats.filter(r=>r.id!==rid);await putConfig();
   for(const s of Object.keys(store.days).filter(s=>s>=todayStr()))if(dayDoc(s).plans.some(p=>p.rep===rid&&!p.done&&!p.moved&&!p.state))await mutDay(s,d=>{d.plans=d.plans.filter(p=>!(p.rep===rid&&!p.done&&!p.moved&&!p.state))});
   render()}
+/* 같은 이름 반복이 이미 있으면 묻기 (Ian 1/2) */
+const repDupOf=t=>config.repeats.find(r=>{if(r.off)return false;const x=r.id.startsWith('pj-')?store.projects.list.find(q=>r.id.startsWith('pj-'+q.id+'-')):null;return pjLabN(x,r.text)===pjLabN(x,t)});
+const repWhenT=r=>repWhen(r)+(r.time?' '+tTxt(r):'');
+let repDupF=null;
+function repDupAsk(o,f,v){repDupF={o,f};openSheet(`<h3>이미 있는 반복이에요</h3><form id="repDup"><p class="note" style="margin:0 0 6px">${esc(o.text)}</p>
+  <p style="margin:0 0 4px">지금: ${esc(repWhenT(o))}</p><p style="margin:0 0 16px">새로 넣은 것: ${esc(repWhenT(v))}</p>
+  <div class="actions"><button class="btn ghost" type="button" id="rdMore">따로 하나 더</button><button class="btn" type="submit">기존 걸 바꾸기</button></div></form>`,null)}
+async function repDupGo(more){const D=repDupF;repDupF=null;closeSheet();if(!D)return;if(more)await saveRep({...D.f,force:true});else await saveRep({...D.f,rid:D.o.id,text:D.o.text});render();ensureDay();toast(more?'반복을 하나 더 넣었어요':'기존 반복을 바꿨어요')}
 async function saveRep(f){f=perFix(f);const text=f.text.slice(0,200),days=repDays(f.days),md=+f.mday||0,o=config.repeats.find(r=>r.id===f.rid),v={text,days:md?[]:days,...(md?{mday:md}:{}),...(TMR.test(f.time)?{time:f.time,...tEnd(f.time,f.end),slot:slotOfTime(f.time)}:f.ev?f.ev.slot?{slot:f.ev.slot}:{}:o?.slot?{slot:o.slot}:{})};
-  if(!o){await repLink({id:newId(),...v});await putConfig();return}
+  if(!o){const d=!f.force&&repDupOf(text);if(d){repDupAsk(d,f,v);return}await repLink({id:newId(),...v});await putConfig();return}
   const ar=f.ev?.area||o.area,mo=f.ev?f.ev.memo:o.memo,n={id:o.id,...v,...(ar?{area:ar}:{}),...(o.skip5?{skip5:true}:{}),...(mo?{memo:mo}:{})};config.repeats=config.repeats.map(r=>r.id===o.id?n:r);await putConfig();await rpSpread(o,n);
   /* 요일이 바뀌면 이미 들어간 앞날 것 중 안 맞는 것은 뺌 */
   for(const s of Object.keys(store.days).filter(s=>s>=todayStr()&&!repOn(n,s)))if(dayDoc(s).plans.some(p=>p.rep===o.id&&!p.done&&!p.moved&&!p.state))await mutDay(s,d=>{d.plans=d.plans.filter(p=>!(p.rep===o.id&&!p.done&&!p.moved&&!p.state));d.reps=(d.reps||[]).filter(r=>r!==o.id)});
@@ -3109,7 +3117,7 @@ function openExtra(id){
 let setSub='',setIn='';
 const onoff=v=>v?'켜짐':'꺼짐';
 /* 새로워진 것: 올릴 때마다 v를 바꾸고 사용하는 데 달라진 것만 짧게 */
-const NEWS={v:'37',t:['프로젝트 위 요일 칸이 오늘부터 이레 동안의 차례를 날짜와 함께 보여 줘요.','프로젝트 마름모는 한 칸이 한 번이에요. 못 한 반복은 흐린 칸이에요.','프로젝트에서 일정을 누르면 그 자리에서 고쳐요. 그날 플래너로 갔다가 뒤로 가면 돌아와요.','기간 일정도 넣기 전에 확인 창이 떠요.']};
+const NEWS={v:'38',t:['같은 날 같은 이름 일정은 프로젝트 칸 일정과 하나로 합쳐요.','이미 있는 반복과 같은 이름을 넣으면 기존 걸 바꿀지 먼저 물어요.']};
 /* 작은 마름모: 앱이 새로 찾은 것·새로워진 것은 보면 사라지고, 사람이 고쳐야 할 문제는 고치면 사라짐.
    잠깐 인터넷이 끊긴 것이나 늘 보이는 할 일(빈 답변, 면접 날짜)에는 띄우지 않음. [메뉴, 안쪽 탭, 줄] */
 function mkList(){const L=[],o=config.seen||{},C=config.caseOff?[]:store.cases.cand.map(c=>c.k);
@@ -3315,6 +3323,7 @@ document.addEventListener('click',e=>{
   if(v=q('pjnum')){openPjNum(v);return}if(v=q('pjck')){pjCheck(ui.pj,v);return}if(v=q('pjnew')){openPjTask(v,'');return}if(v=q('pjnote')){openPjNote(v);return}if(v=q('pjn')){ui.pjn=ui.pjn===v?'':v;render();return}if(v=q('pjtask')){openPjTask(ui.pj,v);return}if(v=q('pjedit')){openPjForm(v);return}if(v=q('pjend')){openPjEnd(v);return}if(v=q('pjre')){pjReopen(v);return}}
   if(e.target.closest('#ptDel')){const f=$('pjTask').dataset,x=prjGet(f.id);closeSheet();if(x)prjSet(f.id,{tasks:x.tasks.filter(t=>t.id!==f.t)}).then(ok=>ok&&toast('지웠어요'));return}
   {const b=e.target.closest('#pjDel');if(b){if(!b.dataset.sure){b.dataset.sure='1';b.textContent='한 번 더 누르면 삭제'}else pjRemove($('pjForm').dataset.id);return}}
+  if(e.target.closest('#rdMore')){repDupGo(true);return}
   const pi=e.target.closest('[data-pjitem]');if(pi){const [d,id]=pi.dataset.pjitem.split('|');vdBack=viewDay;viewDay=d;openItem(id,true);return}
   const cd=e.target.closest('[data-coday]');if(cd){const bp=ui.tab==='proj'&&ui.pj;if(cd.closest('#sheet')){vdBack='';closeSheet()}ui.hview='day';go('home');setDay(cd.dataset.coday);if(bp){backPj=bp;try{history.pushState({bp:1},'')}catch(e){}}return}
   const tc=e.target.closest('[data-tidyco]');if(tc){closeSheet();openCo(tc.dataset.tidyco);return}
@@ -3433,7 +3442,7 @@ document.addEventListener('change',e=>{const h=e.target.matches?.('.bi [data-k=t
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-gcw]')){config.gcw={...(config.gcw||{}),[e.target.dataset.gcw]:e.target.value.trim().slice(0,80)};putConfig().then(ok=>{if(ok){toast('캘린더 색 단어를 바꿨어요');gcBackfill()}});return}if(e.target.id==='cRep'){$('cKeyW').hidden=!e.target.checked;return}if(e.target.id==='cLog'){$('cTitleW').hidden=!!e.target.value;return}if(e.target.id==='markW'){config.marks=e.target.value.trim().slice(0,200);render();putConfig().then(ok=>ok&&toast('이름표 단어를 바꿨어요'));return}if(e.target.id==='calSp'){config.calAll=!e.target.checked;if(!config.calAll)delete config.calAll;render();putConfig().then(ok=>ok&&toast(e.target.checked?'달력엔 특별 일정만 보여요':'달력에 일정을 다 보여요'));return}if(e.target.id==='gcTog'){config.gcal=e.target.checked;putConfig().then(ok=>{if(ok){toast(config.gcal?'구글 캘린더 연동을 켰어요':'구글 캘린더 연동을 껐어요');if(config.gcal){gcBackfill();gcTick(true)}renderSettings()}});return}if(e.target.id==='sTier'){config.tier=e.target.value==='default'?'default':'quick';putConfig();return}if(e.target.matches('.bi [data-k=act],.bi [data-k=pid],.bi [data-k=every]')){readBatch();const f=batch[+e.target.closest('.bi').dataset.i].fields,h=f.pid&&planOpen(f.pid.slice(0,10)).find(o=>o.v===f.pid);if(h){f.date=h.d;if(f.act==='옮기기'){f.to=f.to||h.d;if(!f.time||e.target.dataset.k==='pid')f.time=h.time||''}if(f.act==='메모')Object.assign(f,memoF({v:f.pid},f.every==='1',f.memo&&f.memo!==f.mauto?f.memo:f.madd||'',true))}drawBatch();return}if(e.target.matches('.bi [data-k=kind]')){readBatch();const i=+e.target.closest('.bi').dataset.i;batch[i]=convertKind(batch[i],e.target.value);drawBatch();return}if(e.target.id==='imFile'&&e.target.files[0])doImport(e.target.files[0])});
 document.addEventListener('submit',async e=>{
   e.preventDefault();
-  if(e.target.id==='pjForm'){savePjForm(e.target);return}if(e.target.id==='pjNum'){savePjNum(e.target);return}if(e.target.id==='pjTask'){savePjTask(e.target);return}if(e.target.id==='pjNote'){savePjNote(e.target);return}if(e.target.id==='spanOk'){saveSpanOk();return}if(e.target.id==='pjEnd'){savePjEnd(e.target);return}
+  if(e.target.id==='pjForm'){savePjForm(e.target);return}if(e.target.id==='pjNum'){savePjNum(e.target);return}if(e.target.id==='pjTask'){savePjTask(e.target);return}if(e.target.id==='pjNote'){savePjNote(e.target);return}if(e.target.id==='spanOk'){saveSpanOk();return}if(e.target.id==='repDup'){repDupGo(false);return}if(e.target.id==='pjEnd'){savePjEnd(e.target);return}
   if(e.target.id==='itemForm'&&itemEdit){
     const {id}=itemEdit;const text=$('iText').value.trim();if(!text){toast('할 일을 적어주세요');return}if(tBad($('iTime').value,$('iEnd').value)){toast(tBad($('iTime').value,$('iEnd').value));return}
     const st=$('iState').querySelector('[aria-pressed=true]')?.dataset.st||'open',tm=$('iTime').value,te=$('iEnd').value,reason=$('iReason').value.trim(),ar=areaVal(),memo=$('iMemo').value.trim().slice(0,170);
