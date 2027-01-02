@@ -92,7 +92,7 @@ nav.tabs svg{width:24px;height:24px}
 .fab svg{width:28px;height:28px}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:10;display:none;align-items:flex-end;justify-content:center}
 .scrim.open{display:flex}
-#ptr{position:fixed;left:50%;top:env(safe-area-inset-top,0px);z-index:40;width:38px;height:38px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;opacity:0;pointer-events:none;transform:translate(-50%,-48px)}#ptr i{width:16px;height:16px;border-radius:50%;border:2px solid var(--sub);border-top-color:transparent}#ptr.go i{border-color:var(--accent);border-top-color:transparent}#ptr i{transform:rotate(var(--r,0deg))}#ptr.spin i{animation:ptr .8s linear infinite}@keyframes ptr{from{transform:rotate(var(--r,0deg))}to{transform:rotate(calc(var(--r,0deg) + 360deg))}}
+#ptr{position:fixed;left:50%;top:env(safe-area-inset-top,0px);z-index:40;width:38px;height:38px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;opacity:0;pointer-events:none;transform:translate(-50%,-48px)}#ptr i{width:16px;height:16px;border-radius:50%;border:2px solid var(--sub);border-top-color:transparent}#ptr.go i{border-color:var(--accent);border-top-color:transparent}#ptr i{transform:rotate(var(--r,0deg))}#ptr.run i{animation:ptr .8s linear infinite}@keyframes ptr{from{transform:rotate(var(--r,0deg))}to{transform:rotate(calc(var(--r,0deg) + 360deg))}}
 #lockBox{position:fixed;inset:0;z-index:9999;background:var(--bg);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}#lockBox form{width:100%;max-width:360px}#lockBox h3{margin:0 0 8px;font-size:20px}#lockBox p{margin:0 0 14px;font-size:14px;line-height:1.55;color:var(--sub)}#lockBox #lockMsg{min-height:22px;margin:10px 0;color:var(--ink)}#lockBox input{-webkit-text-security:disc}
 .sheet{background:var(--card);width:100%;max-width:640px;border-radius:24px 24px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow-y:auto}
 .sheet h3{font-size:19px;margin:0 0 14px;font-weight:800}
@@ -3893,7 +3893,7 @@ function ptrOn(){const el=document.createElement('div');el.id='ptr';el.innerHTML
     if(!on){if(Math.abs(dy)<12&&dx<12)return;if(dy<=dx||!ptrOk()){y=null;return}on=true;lpHold(false);clearTimeout(lpT)}
     if(scrollY>0){off();return}d=Math.max(0,dy*.5);draw(d)},{passive:true});
   addEventListener('touchcancel',()=>{if(!busy)off()},{passive:true});
-  addEventListener('touchend',async()=>{if(busy||!on){y=null;return}if(d<GO){off();return}busy=true;y=null;draw(d);el.classList.add('spin');
+  addEventListener('touchend',async()=>{if(busy||!on){y=null;return}if(d<GO){off();return}busy=true;y=null;draw(d);el.classList.add('run');
     try{await Promise.race([db?db.sync():0,new Promise(r=>setTimeout(r,5000))])}catch(e){}ptrGo()},{passive:true})}
 let ptrGo=()=>location.reload();
 /* ===== 파일 저장: 브라우저 다운로드 ===== */
