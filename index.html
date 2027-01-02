@@ -3093,7 +3093,7 @@ function renderPeople(){const v=['map','list','imp'].includes(ui.pev)?ui.pev:'ma
   const chips=tags.length>1&&v!=='imp'&&L.length?`<div class="hper"><button type="button" data-petag="" aria-pressed="${!tg}">전체</button>${tags.map(t=>`<button type="button" data-petag="${esc(t)}" aria-pressed="${tg===t}"><svg class="sh" viewBox="0 0 12 12" aria-hidden="true">${peShape(t,6,6.3,4.6)}</svg>${esc(t)}</button>`).join('')}</div>`:'';
   const add=`<div class="peadd"><button class="link" type="button" id="peAdd">+ 사람</button></div>`;
   if(v==='imp'){const I=store.people.imp||{},row=(id,t,sub,d)=>`<button type="button" class="perow peimp" data-pick="${id}"><span class="t"><b>${t}</b><small>${sub}</small></span><em>${d?peMD(d)+' 불러옴':'아직 안 함'}</em></button>`;
-    $('peBody').innerHTML=row('ktFile','카톡 불러오기','내보낸 대화 파일 여러 개나 zip 하나, 고를 때 꾹 눌러 여러 개',I.kt)+row('clFile','통화 불러오기','폰에서 뽑은 통화 목록과 연락처 파일',I.cl)+row('smFile','문자 불러오기','폰에서 뽑은 문자 목록과 연락처 파일',I.sm)+(pn=>pn?`<button type="button" class="perow todo" id="ktPend"><span class="t"><b>확인할 카톡 이름 ${pn}개</b><small>별명처럼 본명을 모르는 이름</small></span><em>›</em></button>`:'')((store.people.pend||[]).filter(e=>Object.keys(e.one||{}).length).length)+(gn=>gn?`<button type="button" class="perow" id="ktGo"><span class="t"><b>단톡에만 있는 사람 ${gn}명</b><small>1:1, 통화, 문자, 만남 기록이 없는 사람</small></span><em>›</em></button>`:'')(peOnlyG().length)+(dn=>dn?`<button type="button" class="perow" id="ktDrop"><span class="t"><b>빠진 사람 ${dn}명 보기</b><small>최근 1년 연락이 적어 넣지 않은 이름</small></span><em>›</em></button>`:'')((store.people.drop||[]).filter(e=>Object.keys(e.one||{}).length).length)+`<button type="button" class="perow" id="peOut"><span class="t"><b>결과 파일로 저장</b><small>사람·모임·연락한 날짜와 수만, 이 기기에 파일로</small></span><em>›</em></button><button type="button" class="perow peimp" data-pick="peInFile"><span class="t"><b>결과 파일 불러오기</b><small>저장해 둔 결과 파일로 사람 탭을 채워요</small></span><em>›</em></button><label class="f" style="margin-top:18px"><span>내 회사 <small style="font-weight:400;color:var(--mut)">업무 관계도에서 같은 회사 사람을 동료로 묶어요</small></span><input id="peMy" maxlength="40" value="${esc(store.people.myorg||'')}" placeholder="회사 이름"></label><p class="pecap" style="text-align:left;margin-top:14px">대화 내용은 이 폰에서만 읽고 남기지 않아요. 날짜와 주고받은 수만 남아요.</p>`+(()=>{const K=store.people.klog;if(!K||!K.rooms.length)return '';return hsec('마지막 카톡 불러오기',`<span>${peMD(K.d)}</span>`)+`<p class="pecap" style="text-align:left;margin:0 0 6px">${K.sum?esc(K.sum)+' · ':''}내 카톡 이름 ${esc(K.me)}${K.bad?` · 읽지 못한 파일 ${K.bad}개`:''}</p>`+K.rooms.map(x=>`<div class="perow" style="cursor:default"><span class="t"><b>${esc(x.r)}</b><small>${x.k}${x.k==='단톡'?` · ${x.n}명 중 연결 ${x.ok}명${x.ask?` · 확인 필요 ${x.ask}명`:''}`:x.ok?' · 연결됨':x.ask?' · 확인 필요':''}${x.w?' · '+esc(x.w):''}</small></span></div>`).join('')})()+`<button type="button" class="pewipe" id="peWipe">사람 탭 비우기</button><button type="button" class="pewipe" id="peDiagBtn" style="margin-top:0">파일 창 기록</button>`;return}
+    $('peBody').innerHTML=row('ktFile','카톡 불러오기','내보낸 대화 파일 여러 개나 zip 하나, 고를 때 꾹 눌러 여러 개',I.kt)+row('clFile','통화 불러오기','폰에서 뽑은 통화 목록과 연락처 파일',I.cl)+row('smFile','문자 불러오기','폰에서 뽑은 문자 목록과 연락처 파일',I.sm)+(pn=>pn?`<button type="button" class="perow todo" id="ktPend"><span class="t"><b>확인할 카톡 이름 ${pn}개</b><small>목록의 사람과 비슷한 이름</small></span><em>›</em></button>`:'')((store.people.pend||[]).length)+(gn=>gn?`<button type="button" class="perow" id="ktGo"><span class="t"><b>단톡에만 있는 사람 ${gn}명</b><small>1:1, 통화, 문자, 만남 기록이 없는 사람</small></span><em>›</em></button>`:'')(peOnlyG().length)+(dn=>dn?`<button type="button" class="perow" id="ktDrop"><span class="t"><b>빠진 사람 ${dn}명 보기</b><small>최근 1년 연락이 적어 넣지 않은 이름</small></span><em>›</em></button>`:'')((store.people.drop||[]).filter(e=>Object.keys(e.one||{}).length).length)+`<button type="button" class="perow" id="peOut"><span class="t"><b>결과 파일로 저장</b><small>사람·모임·연락한 날짜와 수만, 이 기기에 파일로</small></span><em>›</em></button><button type="button" class="perow peimp" data-pick="peInFile"><span class="t"><b>결과 파일 불러오기</b><small>저장해 둔 결과 파일로 사람 탭을 채워요</small></span><em>›</em></button><label class="f" style="margin-top:18px"><span>내 회사 <small style="font-weight:400;color:var(--mut)">업무 관계도에서 같은 회사 사람을 동료로 묶어요</small></span><input id="peMy" maxlength="40" value="${esc(store.people.myorg||'')}" placeholder="회사 이름"></label><p class="pecap" style="text-align:left;margin-top:14px">대화 내용은 이 폰에서만 읽고 남기지 않아요. 날짜와 주고받은 수만 남아요.</p>`+(()=>{const K=store.people.klog;if(!K||!K.rooms.length)return '';return hsec('마지막 카톡 불러오기',`<span>${peMD(K.d)}</span>`)+`<p class="pecap" style="text-align:left;margin:0 0 6px">${K.sum?esc(K.sum)+' · ':''}내 카톡 이름 ${esc(K.me)}${K.bad?` · 읽지 못한 파일 ${K.bad}개`:''}</p>`+K.rooms.map(x=>`<div class="perow" style="cursor:default"><span class="t"><b>${esc(x.r)}</b><small>${x.k}${x.k==='단톡'?` · ${x.n}명 중 연결 ${x.ok}명${x.ask?` · 확인 필요 ${x.ask}명`:''}`:x.ok?' · 연결됨':x.ask?' · 확인 필요':''}${x.w?' · '+esc(x.w):''}</small></span></div>`).join('')})()+`<button type="button" class="pewipe" id="peWipe">사람 탭 비우기</button><button type="button" class="pewipe" id="peDiagBtn" style="margin-top:0">파일 창 기록</button>`;return}
   if(!L.length){$('peBody').innerHTML=`<p class="empty">아직 사람이 없어요. 가져오기에서 카톡이나 문자를 불러오거나 직접 넣어 주세요.</p>`+add;return}
   if(v==='map'){const work=ui.pemode==='work',mt=work?['동료','출입처','전문가'].filter(t=>L.some(p=>peWork(p)&&peWG(p)===t)):tags.filter(t=>t!=='업무'),mtg=mt.includes(ui.petag)?ui.petag:'';
     const sw=`<div class="hper pemd"><button type="button" data-pemode="me" aria-pressed="${!work}">개인</button><button type="button" data-pemode="work" aria-pressed="${work}">업무</button></div>`;
@@ -3229,7 +3229,7 @@ function ktParser(){const R={partner:'',cnt:{},seq:[]},pad=v=>String(v).padStart
   /* 내보낸 대화는 늘 시간 순서라, 앞 줄보다 옛 시각이면 다른 대화를 복사해 붙인 내용임. 말한 사람으로 세지 않음.
      '○○님이 공지를 등록했습니다 : …' 같은 안내 줄도 뺌 */
   const put=(who,d)=>{const c=R.cnt[who]=R.cnt[who]||{};c[d]=(c[d]||0)+1;R.seq.push([who,d])};
-  const add=(who,d,ap,h,mi)=>{if(!who||!d||/님(?:이|께서|을|를|의)?\s.*(?:니다|어요|아요)\.?$/.test(who))return;n++;h=+h;if(ap==='오후'&&h<12)h+=12;else if(ap==='오전'&&h===12)h=0;const k=d+' '+pad(h)+':'+pad(mi);if(k<top){late.push([who,d]);return}top=k;put(who,d)};
+  const add=(who,d,ap,h,mi)=>{if(!who||!d||/^\(?(알 수 없음|Unknown)\)?$/i.test(who)||/님(?:이|께서|을|를|의)?\s.*(?:니다|어요|아요)\.?$/.test(who))return;n++;h=+h;if(ap==='오후'&&h<12)h+=12;else if(ap==='오전'&&h===12)h=0;const k=d+' '+pad(h)+':'+pad(mi);if(k<top){late.push([who,d]);return}top=k;put(who,d)};
   /* 순서가 많이 섞인 파일이면 이 방법이 안 맞는 것이니 모두 셈 */
   const end=()=>{if(late.length>n*.5)late.forEach(x=>put(...x));return R};
   const line=ln=>{let m;
@@ -3304,6 +3304,7 @@ function ktFit(p,e,nm){if(!e)return true;const org=nm&&nm.org||'',R=e.g.map(g=>g
   if(peWork(p))return workKt;
   return !workKt||famKt&&p.tags.includes('가족')}
 function ktAuto(kn,e){const k=ktNorm(kn),L=store.people.list,one=A=>A.length===1?A[0].id:'',nm=ktName(kn),fit=A=>A.length===1&&ktFit(A[0],e,nm)?A[0].id:'';
+  if(!k)return one(L.filter(p=>p.name===kn||p.alias.includes(kn)));
   return one(L.filter(p=>p.alias.some(x=>ktNorm(x)===k)))||fit(L.filter(p=>ktNorm(p.name)===k))
     /* '별명🍪'·'별명(본명)'처럼 별칭이나 세 글자 이상 본명이 그대로 들어 있으면 */
     ||fit(L.filter(p=>p.alias.some(x=>ktNorm(x).length>=2&&k.includes(ktNorm(x)))||(ktNorm(p.name).length>=3&&k.includes(ktNorm(p.name)))))}
@@ -3349,12 +3350,13 @@ async function peFiles(files){const out=[];for(const f of files){if(/\.zip$/i.te
 function ktOdd(r,oth,me){const k=ktNorm(r.partner),nm=ktName(r.partner),P=ktAuto(r.partner),know=!!P;if(/[,，]/.test(r.partner)||!know&&!(nm&&ktNorm(nm.name)===k))return false;
   if(oth.length===1){const o=ktNorm(oth[0]),A=ktAuto(oth[0]);if(o.length>1&&k.length>1&&(o.includes(k)||k.includes(o))||A&&(A===P||!P))return false}
   if(know)return true;const y1=addDays(todayStr(),-365),mine=r.cnt[me]||{},D=new Set(oth.flatMap(w=>Object.keys(r.cnt[w])).filter(d=>d>=y1&&mine[d]));return D.size>=3}
-/* 카톡 이름 하나를 제자리에. 아는 사람이면 연결, 1:1로 이야기한 본명이면 새로 넣고, 단톡에만 있는 모르는 사람은 넣지도 묻지도 않음 */
+/* 카톡 이름 하나를 제자리에. 아는 사람이면 연결, 모르는 사람이면 1:1이든 단톡이든 새로 넣음.
+   별명도 카톡 이름 그대로 넣고, 목록에 비슷한 이름이 있어 같은 사람일 수 있을 때만 물음 */
 function ktPlace(e,make){let pid=ktAuto(e.n,e);if(pid){ktApply(e,pid);return 'auto'}
   const nm=ktName(e.n),L=nm?store.people.list.filter(p=>ktNorm(p.name)===ktNorm(nm.name)):[];
   if(L.length===1&&ktFit(L[0],e,nm)){pid=L[0].id;if(nm.org&&!L[0].org)store.people={...store.people,list:store.people.list.map(p=>p.id===pid?{...p,org:nm.org,role:nm.role||p.role}:p)};ktApply(e,pid);return 'auto'}
-  if(!Object.keys(e.one||{}).length)return 'none';
-  if(make&&nm&&!L.length){const k=ktNorm(nm.name),H=(store.people.hint||{})[ktNorm(e.n)]||{};if(!store.people.list.some(p=>[p.name,...p.alias].map(ktNorm).some(x=>x.length>1&&(x.includes(k)||k.includes(x))))){ktApply(e,peNew(nm.name,H.org||nm.org,H.role||nm.role,H.tags&&H.tags.length?H.tags:[ktTag(e.g.map(g=>g.name),nm.org)]));return 'new'}}
+  if(!Object.keys(e.one||{}).length&&!(e.g||[]).length)return 'none';
+  if(make&&!L.length){const n=nm?nm.name:String(e.n).trim().slice(0,40),k=ktNorm(n),H=(store.people.hint||{})[ktNorm(e.n)]||{};if(!store.people.list.some(p=>[p.name,...p.alias].map(ktNorm).some(x=>x.length>1&&k.length>1&&(x.includes(k)||k.includes(x))))){const org=H.org||nm&&nm.org||'';ktApply(e,peNew(n,org,H.role||nm&&nm.role||'',H.tags&&H.tags.length?H.tags:[ktTag(e.g.map(g=>g.name),org)]));return 'new'}}
   return 'ask'}
 /* 단톡에서 본 것 말고는 아무 기록도, 직접 적은 것도 없는 사람 */
 function peOnlyG(){const P=store.people,H={};P.meets.forEach(m=>{(H[m.pid]=H[m.pid]||new Set()).add(m.how)});const lk=new Set(P.list.flatMap(p=>p.links));
@@ -3388,22 +3390,21 @@ async function ktImport0(files0){ktFiles=files0;peProg('파일 여는 중',.02);
     for(let i=1;i<r.seq.length;i++){const [a,da]=r.seq[i-1],[b,db]=r.seq[i];if(da!==db)continue;if(a===me&&days[b]&&days[b][db]!==undefined)days[b][db]=true;if(b===me&&days[a]&&days[a][da]!==undefined)days[a][da]=true}
     const name=(r.partner||'단톡').slice(0,40),last=Object.keys(r.cnt).flatMap(w=>Object.keys(r.cnt[w])).sort().pop()||'';
     for(const w of oth)ent(w).g.push({name,last,days:days[w]||{}});const md=Object.keys(r.cnt[me]||{}).length;rs.push({r:name,k:'단톡',n:oth.length,w:md?'':'내가 말한 날이 없음',ppl:oth,md})}
-  /* 새 사람은 최근 1년에 1:1로 서로 보낸 날이 3일 이상일 때만. 단톡은 이미 목록에 있는 사람에게만 이어 줌.
-     별명처럼 본명을 모르는 1:1 상대만 모아서 확인하고, 연락이 뜸한 사람은 '빠진 사람'으로 */
+  /* 말한 사람은 단톡이어도 모두 넣음. 1:1로만 알고 최근 1년에 서로 보낸 날이 3일이 안 되면 '빠진 사람'으로 */
   const skip=new Set((store.people.skip||[]).map(ktNorm)),y1=addDays(todayStr(),-365),merge=(arr,e)=>{const i=arr.findIndex(x=>ktNorm(x.n)===ktNorm(e.n));if(i>=0){const o=arr[i];for(const [d,c] of Object.entries(e.one))o.one[d]=c;o.g=[...o.g.filter(x=>!e.g.some(y=>ktNorm(y.name)===ktNorm(x.name))),...e.g]}else arr.push(e)};
-  let pend=(store.people.pend||[]).slice(),drop=(store.people.drop||[]).slice(),auto=0,add=0,low=0,gone=0;store.people={...store.people,me};const st={},done=new Set(Object.keys(also).filter(w=>!B[w]).map(ktNorm));
-  for(const e of Object.values(B)){if(skip.has(ktNorm(e.n))){st[e.n]='넣지 않기로 한 이름';continue}
-    const few=Object.entries(e.one).filter(([d,c])=>d>=y1&&c.s>0&&c.r>0).length<3,w=ktPlace(e,!few);
+  let pend=(store.people.pend||[]).slice(),drop=(store.people.drop||[]).slice(),auto=0,add=0,low=0,sk=0;store.people={...store.people,me};const st={},done=new Set(Object.keys(also).filter(w=>!B[w]).map(ktNorm));
+  for(const e of Object.values(B)){if(ktNorm(e.n)&&skip.has(ktNorm(e.n))){sk++;st[e.n]='넣지 않기로 한 이름';continue}
+    const few=!e.g.length&&Object.entries(e.one).filter(([d,c])=>d>=y1&&c.s>0&&c.r>0).length<3,w=ktPlace(e,!few);
     if(w==='auto'||w==='new'){w==='new'?add++:auto++;st[e.n]='';done.add(ktNorm(e.n));continue}
-    if(w==='none'){gone++;st[e.n]='단톡에만';done.add(ktNorm(e.n));continue}
+    if(w==='none')continue;
     if(few){merge(drop,e);low++;st[e.n]='기준 밑';continue}
     merge(pend,e);st[e.n]='확인 필요'}
   /* 같은 사람이라고 답한 이름은 별칭으로 기억 */
   for(const [w,to] of Object.entries(also)){const pid=ktAuto(to);if(pid&&!ktAuto(w))store.people={...store.people,list:store.people.list.map(p=>p.id===pid?{...p,alias:[...p.alias,w.slice(0,40)].slice(-10)}:p)}}
-  const has1=x=>Object.keys(x.one||{}).length>0&&!done.has(ktNorm(x.n));pend=pend.filter(has1).filter(x=>!drop.some(y=>y.n===x.n));drop=drop.filter(has1).slice(-500);const ask=pend.length;
+  const has1=x=>(Object.keys(x.one||{}).length>0||(x.g||[]).length>0)&&!done.has(ktNorm(x.n));pend=pend.filter(has1).filter(x=>!drop.some(y=>y.n===x.n));drop=drop.filter(has1).slice(-500);const ask=pend.length;
   /* 가져오기 칸에 남길 요약: 방 이름과 잡힌 사람 수만 */
   const log=rs.map(x=>{const lo=(x.ppl||[]).filter(w=>st[w]==='기준 밑').length;return {r:x.r.slice(0,40),k:x.k,n:x.n,ok:(x.ppl||[]).filter(w=>st[w]==='').length,ask:(x.ppl||[]).filter(w=>st[w]==='확인 필요').length,w:x.w||(lo?(x.k==='1:1'?'연락이 적어 뺌':'연락 적은 '+lo+'명 뺌'):'')}});
-  store.people=normPeople({...store.people,pend,drop,klog:{d:todayStr(),me,bad,rooms:log,sum:`자동 연결 ${auto} · 새로 추가 ${add} · 확인 필요 ${ask}${low?' · 빠진 사람 '+low:''}`},imp:{...(store.people.imp||{}),kt:todayStr()}});peProg('저장 중',.93);await peYield();await savePeople();
+  store.people=normPeople({...store.people,pend,drop,klog:{d:todayStr(),me,bad,rooms:log,sum:`자동 연결 ${auto} · 새로 추가 ${add} · 확인 필요 ${ask}${low?' · 빠진 사람 '+low:''}${sk?' · 전에 뺀 이름 '+sk:''}`},imp:{...(store.people.imp||{}),kt:todayStr()}});peProg('저장 중',.93);await peYield();await savePeople();
   const nG=new Set(rooms.filter(r=>Object.keys(r.cnt).filter(w=>w!==me).length>1).map(r=>r.partner)).size;
   toast(store.people.klog.sum);ktMe='';ktFiles=null;ktRead=null;
   if(store.people.pend.length)ktList('pend')}
@@ -3417,8 +3418,8 @@ function ktApply(e,pid){const P=store.people,list=P.list.map(p=>p.id===pid&&ktNo
 let ktSrc='pend';
 function ktList(src){ktSrc=src||'pend';
   /* 규칙이 바뀌어 이제 바로 알 수 있는 이름은 묻지 않고 연결 */
-  if((store.people[ktSrc]||[]).length){const keep=[];let n=0,g=0;for(const e of store.people[ktSrc]){const w=ktSrc==='pend'?ktPlace(e):Object.keys(e.one||{}).length?'ask':'none';if(w==='auto')n++;else if(w==='none')g++;else keep.push(e)}
-    if(n||g){store.people=normPeople({...store.people,[ktSrc]:keep});savePeople();if(n)toast(n+'개는 같은 사람이라 바로 연결했어요')}}
+  if((store.people[ktSrc]||[]).length){const keep=[];let n=0,g=0;for(const e of store.people[ktSrc]){const w=ktSrc==='pend'?ktPlace(e,true):'ask';if(w==='auto')n++;else if(w==='new')g++;else if(w==='none');else keep.push(e)}
+    if(n||g){store.people=normPeople({...store.people,[ktSrc]:keep});savePeople();toast([g?g+'명 새로 넣음':'',n?n+'개 연결함':''].filter(Boolean).join(' · '))}}
   const P=store.people,E=P[ktSrc]||[];if(!E.length){closeSheet();render();return}const L=P.list.slice().sort((a,b)=>a.name.localeCompare(b.name,'ko'));
   const sugOf=e=>{const k=ktNorm(e.n),H=(P.hint||{})[k]||{},gv=p=>ktNorm(p.name.length>2?p.name.slice(1):p.name);return L.filter(p=>!(H.no||[]).includes(p.id)&&k.length>=2&&(ktNorm(p.name).includes(k)||k.includes(ktNorm(p.name))||k.includes(gv(p))||gv(p).includes(k)||p.alias.some(x=>{const y=ktNorm(x);return y.includes(k)||k.includes(y)}))).slice(0,3)};
   const rows=E.map((e,i)=>({e,i,S:sugOf(e),H:(P.hint||{})[ktNorm(e.n)]||{},nm:ktName(e.n),k:Object.keys(e.one||{}).filter(d=>d>=addDays(todayStr(),-365)).length})).sort((a,b)=>b.k-a.k);const more=rows.length-10;
@@ -3642,7 +3643,7 @@ function openExtra(id){
 let setSub='',setIn='';
 const onoff=v=>v?'켜짐':'꺼짐';
 /* 새로워진 것: 올릴 때마다 v를 바꾸고 사용하는 데 달라진 것만 짧게 */
-const NEWS={v:'45',t:['카톡 불러오기가 말한 사람만 읽어요. 단톡에만 있는 모르는 사람은 넣지 않아요.','방 이름과 말한 사람이 다르면 누구인지 한 번만 물어요.','가져오기에서 단톡에만 있는 사람을 보고 정리할 수 있어요.']};
+const NEWS={v:'46',t:['카톡 불러오기가 말한 사람만 읽어요. 단톡에서 말한 사람도 모두 넣어요.','방 이름과 말한 사람이 다르면 누구인지 한 번만 물어요.','가져오기에서 단톡에만 있는 사람을 보고 정리할 수 있어요.']};
 /* 작은 마름모: 앱이 새로 찾은 것·새로워진 것은 보면 사라지고, 사람이 고쳐야 할 문제는 고치면 사라짐.
    잠깐 인터넷이 끊긴 것이나 늘 보이는 할 일(빈 답변, 면접 날짜)에는 띄우지 않음. [메뉴, 안쪽 탭, 줄] */
 function mkList(){const L=[],o=config.seen||{},C=config.caseOff?[]:store.cases.cand.map(c=>c.k);
@@ -4369,7 +4370,7 @@ async function sheetSend(url,body,ms=90000){
   try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'});
     const tx=await r.text();try{return JSON.parse(tx)}catch(e){throw {code:'bad'}}}catch(e){throw {code:e&&e.code==='bad'?'bad':e&&e.name==='AbortError'?'timeout':'offline'}}finally{clearTimeout(t)}}
 let sync={state:'off',at:0,left:0,code:''};
-const APPV='v62 · 1월 2일';
+const APPV='v63 · 1월 2일';
 const syncText=()=>sync.state==='ok'&&!sync.left?`마지막으로 맞춘 시각 ${pad(new Date(sync.at).getHours())}:${pad(new Date(sync.at).getMinutes())}.`:sync.state==='err'?(sync.code==='auth'?'연결 코드가 맞지 않아요. 연결을 끊고 새 코드를 넣어 주세요.':sync.code==='lock'?'시트의 기록을 풀지 못했어요. 이 기기의 기록은 그대로 있어요.':(sync.code==='timeout'?'시트가 제때 답하지 않았어요(시간 초과). 다시 올려요.':sync.code==='bad'?'시트가 알 수 없는 답을 보냈어요.':'지금은 시트에 닿지 않아요. 연결되면 알아서 올려요.'))+(sync.left?` 아직 못 올린 기록 ${sync.left}건.`:''):'맞추는 중이에요.';
 function onSync(s){sync={...sync,...s,...(s.state==='ok'?{at:Date.now()}:{})};
   if(s.state==='err')setBanner(s.code==='auth'?'구글시트 연결 코드가 맞지 않아요. 설정에서 다시 연결해 주세요. 넣은 내용은 이 기기에 남아 있어요.':s.code==='lock'?'시트에 있는 기록을 풀지 못해서 맞추기를 멈췄어요. 이 기기의 기록은 그대로 있어요.':s.code==='timeout'?'시트가 제때 답하지 않았어요(시간 초과). 넣은 내용은 이 기기에 두었다가 다시 올려요.':s.code==='bad'?'시트가 알 수 없는 답을 보냈어요. 넣은 내용은 이 기기에 있어요. Apps Script를 확인해야 할 수 있어요.':'지금 구글시트에 닿지 않아요. 넣은 내용은 이 기기에 두었다가 연결되면 올려요.');
