@@ -3373,7 +3373,7 @@ document.addEventListener('click',e=>{
   {const b=e.target.closest('#pjDel');if(b){if(!b.dataset.sure){b.dataset.sure='1';b.textContent='한 번 더 누르면 삭제'}else pjRemove($('pjForm').dataset.id);return}}
   if(e.target.closest('#rdMore')){repDupGo(true);return}
   if(e.target.closest('#eiDel')){saveExItem(true);return}
-  const xt=e.target.closest('[data-extile]');if(xt){const n=xt.dataset.extile;if(exToday(n).length){exSet([[n,[]]]);return}const l=exLast(n);if(l){exSet([[n,l[1].map(e=>({w:e.w,r:e.r,s:e.s}))]]);return}openEx(n);return}
+  const xt=e.target.closest('[data-extile]');if(xt){const n=xt.dataset.extile;if(exToday(n).length){exSet([[n,[]]]);return}const l=exLast(n);if(l){exSet([[n,l[1].map(e=>({w:e.w,r:e.r,s:e.s}))]]);return}const gx=store.health.routines.flatMap(r=>r.ex).find(y=>y.n===n),gr=gx&&repsTop(gx.t);if(gr){exSet([[n,[{r:gr,s:setsTarget(gx.t)||1}]]]);return}openEx(n);return}
   const rxd=e.target.closest('[data-rtxdel]');if(rxd){rxd.closest('.rtx').remove();return}
   if(e.target.closest('#rtxAdd')){$('rtExL').insertAdjacentHTML('beforeend',rtxRow({n:'',t:''}));$('rtExL').lastElementChild.querySelector('[data-rn]').focus();return}
   const pi=e.target.closest('[data-pjitem]');if(pi){pjCheck(ui.pj,pi.dataset.pjitem);return}
