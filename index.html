@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>차곡</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#f3f0e8" media="(prefers-color-scheme: light)">
@@ -571,7 +571,16 @@ nav.tabs button[aria-current=page]{color:var(--accent);border-top-color:var(--ac
 .cosec .hd+.cotodo{border-top:0}
 .cotodo .d{flex:none;width:42px;font-family:var(--num);font-weight:500;font-size:13px;color:var(--sub)}.cotodo .t{flex:1;min-width:0;overflow-wrap:anywhere}.cotodo .r{flex:none;font-size:12px;color:var(--accent)}
 .cotodo.done .t,.cotodo.done .r{color:var(--mut)}
-.cosec .hd+.pjn .cotodo{border-top:0}.pjpast .ptd:not(.on) .t,.pjpast .ptd:not(.on) .r{color:var(--sub)}.pjn .t b{display:block;font-weight:600;font-size:15px}.pjn .t small{display:block;margin-top:3px;font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pjn .t small.on{white-space:pre-wrap;line-height:1.6;overflow:visible}.pjn>.link{margin:0 0 10px 54px}
+.cosec .hd+.pjn .cotodo{border-top:0}.scrim{bottom:var(--kb,0px)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sheet.bm{padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-radius:0;max-height:none;overflow:visible}.sheet.bm::before{display:none}
+.bm .bbtop{display:flex;gap:10px;align-items:center;margin-bottom:8px}.bm #bKind{display:inline-grid;grid-template-columns:auto auto;margin:0;padding:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:none}.bm #bKind button{height:30px;padding:0 14px;font-size:13px;border-radius:0;box-shadow:none}.bm #bKind button[aria-pressed=true]{background:var(--soft);color:var(--accent)}
+.bm #bnTo{flex:1;min-width:0;margin:0;padding:6px 4px;font-size:13px;background:none;color:var(--sub);text-align:right;text-align-last:right}
+.bm .brow2{display:flex;align-items:flex-end;gap:6px}.bm .bbox{flex:1;min-width:0}
+.bm .bbox textarea,.bm .bbox textarea.nm{display:block;min-height:0;height:42px;max-height:132px;padding:9px 12px;font-size:16px;line-height:22px;resize:none;border-radius:6px;overflow-y:auto}
+.bm .bmic{position:static;flex:none;width:40px;height:42px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--sub)}.bm .bmic svg{width:21px;height:21px}.bm .bmic[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+.bsend{flex:none;width:42px;height:42px;border:0;border-radius:6px;background:var(--soft);color:var(--mut);display:grid;place-items:center;transition:background .15s,color .15s}.bsend svg{width:21px;height:21px}.bsend.on{background:var(--accent);color:var(--onacc)}.bsend .spin{margin:0}
+.bm #bNm{position:static;display:flex;gap:6px;margin:0 0 8px;overflow-x:auto}.bm #bNm:empty{display:none}.bm #bNm button{height:34px}
+.bm .bhint{margin:6px 2px 0}.bm .listen{margin:8px 2px 0}.bm .partial{margin:4px 2px 0}.bm .partial:empty{display:none}.pjpast .ptd:not(.on) .t,.pjpast .ptd:not(.on) .r{color:var(--sub)}.pjn .t b{display:block;font-weight:600;font-size:15px}.pjn .t small{display:block;margin-top:3px;font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pjn .t small.on{white-space:pre-wrap;line-height:1.6;overflow:visible}.pjn>.link{margin:0 0 10px 54px}
 .pickl{max-height:50vh;overflow-y:auto;margin:0 0 14px;border-bottom:1px solid var(--line)}
 .pickl .tog{align-items:flex-start;padding:12px 2px;border-top:1px solid var(--line);font-size:14px}
 .pickl .tog input{flex:none;margin:0}.pickl .tog small{display:block;margin-top:3px;font-size:12px;font-weight:400;line-height:1.5;color:var(--sub)}
@@ -2134,12 +2143,12 @@ let sheetLocked=false;
 /* 창을 열 때 기록을 하나 쌓아, 폰에서 뒤로 가면 앱이 아니라 창이 닫히게 함 */
 let shT=0,shBack=false,bDraft='';
 const shState=()=>!!(history.state&&history.state.sheet),shPush=()=>{try{history.scrollRestoration='manual';history.pushState({sheet:1},'')}catch(e){}};
-function openSheet(html,focusSel){clearTimeout(shT);if(!shState())shPush();$('sheet').innerHTML=html;$('scrim').classList.add('open');document.body.style.overflow='hidden';if(focusSel){const f=$('sheet').querySelector(focusSel);f&&setTimeout(()=>f.focus(),50)}}
+function openSheet(html,focusSel){clearTimeout(shT);$('sheet').classList.remove('bm');if(!shState())shPush();$('sheet').innerHTML=html;$('scrim').classList.add('open');document.body.style.overflow='hidden';if(focusSel){const f=$('sheet').querySelector(focusSel);f&&setTimeout(()=>f.focus(),50)}}
 function closeSheet(popped){if(sheetLocked)return;
   /* 저장 안 하고 닫힌 글은 다시 열 때 이어 줌 */
   if($('bText'))bDraft=$('bText').value;else if($('sheet').querySelector('.bi'))bDraft=batchRaw;
   clearTimeout(shT);if(popped!==true)shT=setTimeout(()=>{if(shState()&&!$('scrim').classList.contains('open')){shBack=true;history.back()}},0);
-  if(dict&&micState!=='idle')dict.stop().catch(()=>{});$('scrim').classList.remove('open');$('sheet').innerHTML='';document.body.style.overflow=''}
+  if(dict&&micState!=='idle')dict.stop().catch(()=>{});$('scrim').classList.remove('open');$('sheet').innerHTML='';$('sheet').classList.remove('bm');document.body.style.overflow=''}
 $('scrim').addEventListener('click',e=>{if(e.target===$('scrim'))closeSheet()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 /* 창 맨 위(회색 줄·제목)를 잡고 아래로 끌면 닫힘 */
@@ -2504,7 +2513,8 @@ function bName(it){if(!it||!['plan','done'].includes(it.kind)||it.fields.career)
 const bNameBtn=i=>{const o=bName(batch[i]);return o?`<button class="bnm" type="button" data-bnm="${i}">→ <b>${esc(o.n)}</b>${nRo(o.n).slice(o.n.length)}</button>`:''};
 /* 적는 중: 커서 앞 낱말로 시작하는 이름을 셋까지 */
 let bNames=null;
-function nameSug(){const b=$('bText'),el=$('bNm');if(!b||!el)return;const at=b.selectionStart,pre=b.value.slice(0,at),seg=/[^\n,，]*$/.exec(pre)[0];let out=[];
+function bGrow(){const b=$('bText');if(!b||!$('sheet').classList.contains('bm'))return;b.style.height='auto';b.style.height=Math.max(42,Math.min(b.scrollHeight+2,132))+'px';const g=$('bGo');if(g&&!g.disabled)g.classList.toggle('on',!!b.value.trim())}
+function nameSug(){bGrow();const b=$('bText'),el=$('bNm');if(!b||!el)return;const at=b.selectionStart,pre=b.value.slice(0,at),seg=/[^\n,，]*$/.exec(pre)[0];let out=[];
   if(bKind==='plan'&&at===b.selectionEnd&&!/^[^\s,，]/.test(b.value.slice(at))){bNames=bNames||[...nameAll().values()].map(o=>({...o,j:nJa(o.k)}));const W=[...seg.matchAll(/\S+/g)];
     if(W.length&&/\S$/.test(seg))for(let i=Math.max(0,W.length-3);i<W.length&&!out.length;i++){const q=nmKey(seg.slice(W[i].index)),j=nJa(q);if(!/[가-힣a-z]/.test(q))continue;out=bNames.filter(o=>o.k!==q&&o.j.startsWith(j)).sort((x,y)=>y.k.startsWith(q)-x.k.startsWith(q)||nRank(x,y)).slice(0,3).map(o=>({t:o.text,a:at-(seg.length-W[i].index)}))}}
   el.innerHTML=out.map(o=>`<button type="button" data-nmp="${esc(o.t)}" data-a="${o.a}">${esc(o.t)}</button>`).join('')}
@@ -2532,7 +2542,7 @@ function noteGuess(raw){{const f=caseNorm(raw.trim().split('\n')[0].replace(/\s*
   const n=caseNorm(raw.trim().split('\n')[0].slice(0,60)),L=noteTo(),h=n&&L.filter(o=>caseNorm(o.text).length>1&&n.includes(caseNorm(o.text))).sort((a,b)=>b.text.length-a.text.length)[0];
   return (h||(engTalk(raw)?L.find(o=>/영어|잉글리시|english|회화/i.test(o.text)):null))?.v||''}
 function bKindSet(k){const b=$('bText');if(!b)return;bKind=k;const on=k==='note';document.querySelectorAll('#bKind button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.bk===k));
-  $('bnTo').hidden=!on;b.classList.toggle('nm',!on);nameSug();b.placeholder=on?'피드백이나 일지를 붙여 넣어 주세요':b.dataset.ph;$('bGo').textContent=on?'저장':'정리하기';if(on&&!bnHand)$('bnTo').value=noteGuess(b.value)}
+  $('bnTo').hidden=!on;b.classList.toggle('nm',!on);nameSug();b.placeholder=on?'피드백이나 일지를 붙여 넣어 주세요':b.dataset.ph;$('bGo').setAttribute('aria-label',on?'저장':'정리하기');if(on&&!bnHand)$('bnTo').value=noteGuess(b.value)}
 async function saveNote(){if(dict&&micState!=='idle'){try{await dict.stop()}catch(e){}}
   const text=syncScrub($('bText').value.trim()).slice(0,30000),to=$('bnTo').value;if(!text){toast('내용을 적어주세요');return}
   if(to.startsWith('pj:')){const x=prjGet(to.slice(3));$('bText').value='';closeSheet();bDraft='';if(!x)return;const ok=await pjNoteAdd(x,todayStr(),text);if(ok!==false)toast(`${x.name.slice(0,20)}에 기록을 붙였어요`);return}
@@ -2541,15 +2551,14 @@ async function saveNote(){if(dict&&micState!=='idle'){try{await dict.stop()}catc
   if(ok!==false)toast(o?`${o.text.slice(0,20)}에 붙였어요`:'하루 기록으로 남겼어요')}
 function openBatch(listen,prefill,kind){prefill=prefill||bDraft;bDraft='';bnHand=false;bNames=null;
   const can=!!dict&&!dictOff;
-  openSheet(`<h3>넣기</h3>
-  <div class="seg" id="bKind" role="group" aria-label="무엇을 넣을지"><button type="button" data-bk="plan" aria-pressed="true">일정</button><button type="button" data-bk="note" aria-pressed="false">기록</button></div>
-  <div class="bin"><select id="bnTo" aria-label="어느 일정" hidden><option value="">하루 기록</option>${noteTo().map(o=>`<option value="${esc(o.v)}">${o.d===todayStr()?'':'어제 '}${esc(o.text)}</option>`).join('')}${prjOn().length?`<optgroup label="프로젝트">${prjOn().map(x=>`<option value="pj:${esc(x.id)}">${esc(x.name)} 기록</option>`).join('')}</optgroup>`:''}</select>
-  <div class="bbox"><textarea id="bText" rows="5" aria-label="넣을 내용" placeholder="무엇이든 말하거나 적어 주세요&#10;예) 오후에 인사 정리, 매주 화목 8시 탁구&#10;예) 내일 회의 금요일로 옮겨줘">${esc(prefill||'')}</textarea>
-  ${can?`<button class="bmic" type="button" id="bMic" aria-label="말하기" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>`:''}<div id="bNm"></div></div></div>
-  ${can?'':'<p class="bhint">여기선 화면 마이크가 안 돼요. 키보드의 마이크 버튼으로 말하거나 적어 주세요.</p>'}
+  openSheet(`<h3 class="sr">넣기</h3>
+  <div class="bbtop"><div class="seg" id="bKind" role="group" aria-label="무엇을 넣을지"><button type="button" data-bk="plan" aria-pressed="true">일정</button><button type="button" data-bk="note" aria-pressed="false">기록</button></div><select id="bnTo" aria-label="어디에 붙일지" hidden><option value="">하루 기록</option>${noteTo().map(o=>`<option value="${esc(o.v)}">${o.d===todayStr()?'':'어제 '}${esc(o.text)}</option>`).join('')}${prjOn().length?`<optgroup label="프로젝트">${prjOn().map(x=>`<option value="pj:${esc(x.id)}">${esc(x.name)} 기록</option>`).join('')}</optgroup>`:''}</select></div>
+  <div id="bNm"></div>
+  <div class="brow2"><div class="bbox"><textarea id="bText" rows="1" aria-label="넣을 내용" placeholder="무엇이든 말하거나 적어 주세요">${esc(prefill||'')}</textarea></div>
+  ${can?`<button class="bmic" type="button" id="bMic" aria-label="말하기" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>`:''}<button class="bsend" type="button" id="bGo" aria-label="정리하기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M20.5 3.5 3.5 10.6l6.8 3 3 6.9 7.2-17Z"/><path d="M10.3 13.6 20.5 3.5"/></svg></button></div>
+  ${can?'':'<p class="bhint">여기선 화면 마이크가 안 돼요. 키보드의 마이크로 말해 주세요.</p>'}
   <div class="listen" id="bListen" hidden><i></i>듣고 있어요</div>
-  <p class="partial" id="bPartial"></p>
-  <div class="actions"><button class="btn ghost" type="button" data-close>닫기</button><button class="btn" type="button" id="bGo">정리하기</button></div>`,can&&listen?null:'#bText');
+  <p class="partial" id="bPartial"></p>`,can&&listen?null:'#bText');$('sheet').classList.add('bm');
   $('bText').dataset.ph=$('bText').placeholder;bKindSet(kind==='note'?'note':'plan');drawMic();
 }
 function drawMic(){const b=$('bMic'),l=$('bListen');if(b){b.setAttribute('aria-pressed',micState!=='idle');b.setAttribute('aria-label',micState==='idle'?'말하기':'말 멈추기')}if(l)l.hidden=micState==='idle'}
@@ -2562,7 +2571,7 @@ function wireDict(d){
   dict=d;
   d.onState(({state})=>{micState=state;drawMic()});
   d.onPartial(({text})=>{const p=$('bPartial');if(p)p.textContent=text});
-  d.onFinal(({text})=>{const t=$('bText');if(!t)return;t.value=(t.value?t.value+text:text.replace(/^\s+/,''));const p=$('bPartial');if(p)p.textContent=''});
+  d.onFinal(({text})=>{const t=$('bText');if(!t)return;t.value=(t.value?t.value+text:text.replace(/^\s+/,''));const p=$('bPartial');if(p)p.textContent='';nameSug()});
 
 }
 function splitFallback(raw){
@@ -2583,7 +2592,7 @@ async function runBatch(){
   if(pjNoteParse(raw)){$('bText').value='';bDraft='';closeSheet();await pjNoteRaw(raw);return}
   {const p=parseDiet(raw);if(p){openDietOk(p);return}}
   batchRaw=raw;sheetLocked=true;
-  const go=$('bGo');if(go){go.disabled=true;go.innerHTML='<span class="spin"></span>나누는 중'}
+  const go=$('bGo');if(go){go.disabled=true;go.classList.add('on');go.innerHTML='<span class="spin"></span>'}
   let items=null,how='AI';
   {const m=memoPlan(raw);if(m){items=[m];how='기본 규칙'}}
   const eng=!items&&engTalk(raw);if(eng){items=eng;how='기본 규칙'}
@@ -3898,6 +3907,8 @@ function ptrOn(){const el=document.createElement('div');el.id='ptr';el.innerHTML
   addEventListener('touchend',async()=>{if(busy||!on){y=null;return}if(d<GO){off();return}busy=true;y=null;draw(d);el.classList.add('run');
     try{await Promise.race([db?db.sync():0,new Promise(r=>setTimeout(r,5000))])}catch(e){}ptrGo()},{passive:true})}
 let ptrGo=()=>location.reload();
+/* 키보드가 뜬 만큼 떠 있는 창을 위로 올림 (폰이 화면 크기를 안 줄여 줄 때) */
+if(window.visualViewport){const vv=visualViewport,kb=()=>document.documentElement.style.setProperty('--kb',Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop))+'px');vv.addEventListener('resize',kb);vv.addEventListener('scroll',kb)}
 /* ===== 파일 저장: 브라우저 다운로드 ===== */
 const webDownloads={async save({filename,data}){if(APP){if(!APP.save(filename,String(data)))throw {code:'failed'};return}
   const url=URL.createObjectURL(new Blob([data],{type:/\.json$/.test(filename)?'application/json':'text/csv;charset=utf-8'}));
