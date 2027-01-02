@@ -571,7 +571,7 @@ nav.tabs button[aria-current=page]{color:var(--accent);border-top-color:var(--ac
 .cosec .hd+.cotodo{border-top:0}
 .cotodo .d{flex:none;width:42px;font-family:var(--num);font-weight:500;font-size:13px;color:var(--sub)}.cotodo .t{flex:1;min-width:0;overflow-wrap:anywhere}.cotodo .r{flex:none;font-size:12px;color:var(--accent)}
 .cotodo.done .t,.cotodo.done .r{color:var(--mut)}
-.cosec .hd+.pjn .cotodo{border-top:0}.pjn .t b{display:block;font-weight:600;font-size:15px}.pjn .t small{display:block;margin-top:3px;font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pjn .t small.on{white-space:pre-wrap;line-height:1.6;overflow:visible}.pjn>.link{margin:0 0 10px 54px}
+.cosec .hd+.pjn .cotodo{border-top:0}.pjpast .ptd:not(.on) .t,.pjpast .ptd:not(.on) .r{color:var(--sub)}.pjn .t b{display:block;font-weight:600;font-size:15px}.pjn .t small{display:block;margin-top:3px;font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pjn .t small.on{white-space:pre-wrap;line-height:1.6;overflow:visible}.pjn>.link{margin:0 0 10px 54px}
 .pickl{max-height:50vh;overflow-y:auto;margin:0 0 14px;border-bottom:1px solid var(--line)}
 .pickl .tog{align-items:flex-start;padding:12px 2px;border-top:1px solid var(--line);font-size:14px}
 .pickl .tog input{flex:none;margin:0}.pickl .tog small{display:block;margin-top:3px;font-size:12px;font-weight:400;line-height:1.5;color:var(--sub)}
@@ -1517,7 +1517,9 @@ async function pjCheck(id,key){const [s,k]=key.split('|'),x=prjGet(id);if(!x)ret
   if(s==='t'){const q=x.tasks.find(y=>y.id===k);if(!q||!await prjSet(id,{tasks:x.tasks.filter(y=>y!==q)}))return;const e={id:newId(),text:q.text,at:Date.now(),slot:slotNow()};prjPut(e,id,todayStr());await mutDay(todayStr(),d=>{d.extras.push(e)});caseKick();return}
   await mutDay(s,d=>{const p=d.plans.find(y=>y.id===k);if(!p)return;p.done=!p.done;delete p.state;delete p.reason;if(p.done)p.doneAt=Date.now();else{delete p.doneAt;delete p.un}});
   {const p=dayDoc(s).plans.find(y=>y.id===k);if(p){stepDone(p,s,p.done);if(!p.done)caseUndo(key.replace('|','/'))}}}
-function prjPage(x,b){const i=prjInfo(x,b),open=b.open.filter(o=>!isCell(o)&&(o.s>=addDays(todayStr(),-7)||!o.p.rep&&!o.p.state)),now=new Set(pjKeep(x,b)),old=b.done.filter(o=>!now.has(o));
+/* 할 일: 반복은 가장 가까운 다음 한 번만. 지난 반복은 빼고(그날 플래너에 못 함으로 남음), 한 번만 하는 일은 끝낼 때까지 */
+const pjOpen=b=>{const t=todayStr(),seen=new Set();return b.open.filter(o=>{if(isCell(o))return false;if(o.p.rep){if(o.s<t||seen.has(o.p.rep))return false;seen.add(o.p.rep);return true}return o.s>=addDays(t,-7)||!o.p.state})};
+function prjPage(x,b){const i=prjInfo(x,b),open=pjOpen(b),now=new Set(pjKeep(x,b)),old=[...b.done.filter(o=>!now.has(o)),...b.open.filter(o=>o.p.rep&&!isCell(o)&&o.s<todayStr()).map(o=>({...o,miss:1}))].sort((a,c)=>c.s.localeCompare(a.s));
   const sec=(n,btn,body)=>`<div class="cosec"><div class="hd"><span>${n}</span>${btn}</div>${body}</div>`;
   const K=pjKind(x),big=K==='date'&&x.due&&!x.end,left=open.length+x.tasks.length+(x.steps||[]).filter(k=>!k.d).length;
   const B={rep:x.end?'':prjWeekHtml([...prjWeek(x,b),...prjMonth(x,b)]),num:prjNumHtml(x)+prjPace(x),steps:stepList(x),due:big?`<div class="pjd"><b>${ddText(i.due)}</b><span>${esc(fmtMD(x.due))}${left?`<br>남은 할 일 ${left}개`:''}</span></div>`:'',next:x.end?'':sec('할 일',`<button class="link" type="button" data-pjnew="${esc(x.id)}">+ 추가</button>`,pjTodo(x,b,open)||'<p class="no">아직 없어요.</p>')};
@@ -1526,7 +1528,7 @@ function prjPage(x,b){const i=prjInfo(x,b),open=b.open.filter(o=>!isCell(o)&&(o.
   ${x.end||x.due&&!big||i.idle?`<p class="cometa">${x.end?esc(fmtMD(x.end))+'에 끝냄':[!big&&x.due&&esc(fmtMD(x.due))+' 마감 · '+ddText(i.due),i.idle&&i.idle+'일째 멈춤'].filter(Boolean).join(' · ')}</p>`:''}
   ${x.memo?`<p class="cometa" style="margin-top:10px;white-space:pre-wrap">${esc(x.memo)}</p>`:''}`+PLAY[K].map(k=>B[k]).join('')
   +pjNotesHtml(x,sec)
-  +(old.length?`<button class="pjold" type="button" id="pjMore" aria-expanded="${!!ui.pall}"><span>지난 일정</span><b>${old.length}</b><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ui.pall?'M6 15l6-6 6 6':'M6 9l6 6 6-6'}"/></svg></button>${ui.pall?old.slice(0,300).map(({s,p})=>`<button class="cotodo" type="button" data-coday="${s}"><span class="d">${mdOf(s)}</span><span class="t">${esc(p.text)}</span></button>`).join(''):''}`:'')
+  +(old.length?`<button class="pjold" type="button" id="pjMore" aria-expanded="${!!ui.pall}"><span>지난 일정</span><b>${old.length}</b><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ui.pall?'M6 15l6-6 6 6':'M6 9l6 6 6-6'}"/></svg></button>${ui.pall?`<div class="pjpast">${old.slice(0,300).map(({s,p,miss})=>dayDoc(s).plans.some(y=>y.id===p.id)?pjRow(s+'|'+p.id,!miss,s,p.text,mdOf(s)+(miss?' 못 함':''),`data-coday="${s}"`):`<button class="cotodo done" type="button" data-coday="${s}"><span class="d">${mdOf(s)}</span><span class="t">${esc(p.text)}</span></button>`).join('')}</div>`:''}`:'')
   +`<div class="cbtns" style="margin-top:28px">${x.end?`<button class="btn ghost" type="button" data-pjre="${esc(x.id)}">다시 진행하기</button>`:`<button class="btn ghost" type="button" data-pjend="${esc(x.id)}">프로젝트 끝내기</button>`}</div>`}
 function openPj(id){if(!prjGet(id))return;ui.pjY=scrollY;ui.pj=id;ui.pall=false;try{history.pushState({pj:id},'')}catch(e){}render();scrollTo(0,0)}
 function closePj(){if(!ui.pj)return;ui.pj=null;render();scrollTo(0,ui.pjY)}
