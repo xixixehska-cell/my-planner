@@ -1191,6 +1191,17 @@ async function spanAdd(raw){const r=spanParse(raw);if(!r)return false;
   <div class="actions"><button class="btn ghost" type="button" data-close>취소</button><button class="btn" type="submit">넣기</button></div></form>`,null);return true}
 async function saveSpanOk(){const t=$('spT').value.trim().slice(0,200),a=$('spA').value,b=$('spB').value;if(!t){toast('이름을 적어주세요');return}if(!parseD(a)||!parseD(b)||b<=a){toast('끝나는 날을 시작하는 날보다 뒤로 골라주세요');return}
   closeSheet();const ok=await mutDay(a,d=>{d.plans.push({id:newId(),text:t,done:false,until:b})});if(ok!==false)toast(`${t.slice(0,20)} ${fmtMD(a).split(' ')[0]}~${fmtMD(b).split(' ')[0]} 넣었어요`)}
+/* 한 번만: 전화영어는 밤 10시 반복 하나만 남김(Ian 1/2). 프로젝트 칸과 이어지게 프로젝트 반복 id를 씀. 체크한 날은 지우지 않음 */
+async function engFix(){if(config.fixEng)return;const R=config.repeats.filter(r=>caseNorm(r.text).includes('전화영어'));const K=R.find(r=>r.time==='22:00'&&r.id.startsWith('pj-'))||R.find(r=>r.time==='22:00');
+  if(!K){config.fixEng=1;await putConfig();return}
+  const Pj=K.id.startsWith('pj-')?K:R.find(r=>r.id.startsWith('pj-')),nid=Pj?Pj.id:K.id,old=new Set(R.map(r=>r.id)),N={...K,id:nid,...(Pj?{text:Pj.text}:{})};
+  config.repeats=[...config.repeats.filter(r=>!old.has(r.id)),N];config.fixEng=1;await putConfig();
+  const same=p=>p&&(old.has(p.rep)||!p.rep&&!p.until&&caseNorm(p.text)===caseNorm(N.text));let kept=0;
+  for(const [d,doc] of Object.entries(store.days)){const ps=((doc&&doc.plans)||[]).filter(same);if(!ps.length)continue;
+    await mutDay(d,x=>{const g=x.plans.filter(same),t=g.find(p=>p.time==='22:00');if(t){t.rep=nid;for(const y of g)if(y!==t){if(y.done&&!t.done){t.done=true;t.doneAt=y.doneAt||Date.now()}if(y.memo&&!t.memo)t.memo=y.memo;if(y.note&&!t.note)t.note=y.note}x.plans=x.plans.filter(p=>p===t||!g.includes(p))}
+      else{const k=g.filter(p=>p.done||p.state||p.moved);kept+=k.filter(p=>p.done).length;x.plans=x.plans.filter(p=>!g.includes(p)||k.includes(p))}
+      x.reps=[...new Set((x.reps||[]).map(r=>old.has(r)?nid:r))]})}
+  if(kept)toast(`전화영어 정리했어요. 10시가 아닌 체크한 ${kept}번은 기록으로 남겼어요`)}
 /* 같은 날 프로젝트 칸 일정과 이름이 같은 한 번짜리 일정은 하나로 합침 */
 async function pjDupMerge(){for(const [d,doc] of Object.entries(store.days)){const ps=(doc&&doc.plans)||[];const cs=ps.filter(p=>p&&p.rep&&String(p.rep).startsWith('pj-'));if(!cs.length)continue;
   const kill=[];for(const c of cs){const x=store.projects.list.find(q=>c.rep.startsWith('pj-'+q.id+'-'));if(!x)continue;for(const y of ps)if(y&&y!==c&&!y.rep&&!y.moved&&!y.until&&!kill.includes(y.id)&&pjLabN(x,y.text)===pjLabN(x,c.text))kill.push(y.id)}
@@ -1342,6 +1353,7 @@ let ensuring=false;
 async function ensureDay(){
   const t=todayStr();
   if(ensuring||!(loaded.days&&loaded.config&&loaded.apps))return;
+  if(loaded.projects&&!window.__pjdm){window.__pjdm=1;engFix().then(pjDupMerge)}
   ensuring=true;
   try{
     await rtOnce();
@@ -1768,7 +1780,7 @@ function subscribe(){
       const m={};snap.docs.forEach(d=>{m[d.id]={...d.data()}});
       if(c==='weeks'){const w=store.weeks[weekFieldsFor]||{};if($('wGood').value===(w.good||'')&&$('wNext').value===(w.next||''))weekFieldsFor=''}
       store[c]=m;
-      if(!snap.metadata.fromCache){const first=!loaded[c];loaded[c]=true;done();if((c==='days'||c==='apps')&&first)ensureDay();if(c==='days'&&first)spanMerge();if(first&&loaded.days&&loaded.projects&&!window.__pjdm){window.__pjdm=1;pjDupMerge()}}
+      if(!snap.metadata.fromCache){const first=!loaded[c];loaded[c]=true;done();if((c==='days'||c==='apps')&&first)ensureDay();if(c==='days'&&first)spanMerge();if(first&&loaded.days&&loaded.projects&&loaded.config&&!window.__pjdm){window.__pjdm=1;engFix().then(pjDupMerge)}}
       render();
     },e=>{clearTimeout(waiting);setBanner('저장소 연결이 끊겼어요. 새로 넣는 내용이 저장되지 않을 수 있어요.')});
   });
