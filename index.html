@@ -3308,7 +3308,7 @@ const peYield=()=>new Promise(r=>setTimeout(r,0));
 /* 파일 고르는 칸은 화면 밖 body에 하나씩 고정. 폰에서 파일 창에 갔다 오는 사이 화면이 다시 그려지면
    안에 있던 칸이 사라져서 고른 파일이 앱에 전달되지 않았음 */
 function pePick(id){let i=document.getElementById(id);if(!i){i=document.createElement('input');i.type='file';i.id=id;i.hidden=true;document.body.appendChild(i)}
-  const json=id==='peInFile';i.accept=json?'.json,application/json':'.txt,.csv,.zip,text/plain,text/csv,application/zip';i.multiple=!json;i.value='';
+  const json=id==='peInFile';i.accept='';/* 여러 개 고를 땐 파일 종류를 거르지 않아야 안드로이드 파일 창이 파일을 넘겨줌. 종류는 읽을 때 이름으로 거름 */i.multiple=!json;i.value='';
   /* 파일 창에서 돌아왔을 때 무엇이 왔는지 꼭 한 줄로: 받은 수, 취소, 아무것도 안 옴 */
   if(!i.dataset.w){i.dataset.w=1;i.addEventListener('cancel',()=>{pickGot=1;toast('파일 창이 파일 없이 닫혔어요')})}
   pickGot=0;const back=()=>{if(document.hidden)return;document.removeEventListener('visibilitychange',back);setTimeout(()=>{if(!pickGot){pickGot=1;toast('파일 창에서 돌아왔는데 받은 파일이 없어요')}},3000)};
@@ -3322,7 +3322,7 @@ async function peUnzip(f){const b=new Uint8Array(await peBuf(f)),v=new DataView(
   for(let k=0;k<n&&p+46<=b.length&&v.getUint32(p,true)===0x02014b50;k++){const meth=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),fl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true),name=td.decode(b.subarray(p+46,p+46+fl));p+=46+fl+xl+cl;
     if(!/\.(txt|csv)$/i.test(name)||/(^|\/)(__MACOSX|\.)/.test(name))continue;const st=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true),raw=b.subarray(st,st+cs);
     out.push({name,text:async()=>{if(meth===0)return td.decode(raw);if(meth!==8||typeof DecompressionStream!=='function')throw new Error('zip');return await new Response(new Response(raw).body.pipeThrough(new DecompressionStream('deflate-raw'))).text()}})}return out}
-async function peFiles(files){const out=[];for(const f of files){if(/\.zip$/i.test(f.name||'')||f.type==='application/zip'){try{out.push(...await peUnzip(f))}catch(e){out.push({name:f.name,text:async()=>{throw e}})}}else out.push({name:f.name,text:()=>peRead(f)})}return out}
+async function peFiles(files){const out=[];for(const f of files){if(/\.zip$/i.test(f.name||'')||f.type==='application/zip'){try{out.push(...await peUnzip(f))}catch(e){out.push({name:f.name,text:async()=>{throw e}})}}else if(/\.(txt|csv)$/i.test(f.name||'')||/^text\//.test(f.type||'')||!/\./.test(f.name||''))out.push({name:f.name,text:()=>peRead(f)})}return out}
 async function ktImport(files){try{return await ktImport0(files)}catch(e){console.error(e);toast('카톡을 불러오지 못했어요. 파일을 조금씩 나눠서 다시 해 주세요.')}finally{peProg(null)}}
 async function ktImport0(files0){ktFiles=files0;peProg('파일 여는 중',.02);const files=await peFiles(files0),rooms=[];let bad=0,fi=0;
   for(const f of files){peProg(`파일 ${++fi}/${files.length} 읽는 중`,(fi-1)/files.length*.8);await peYield();let t='';try{t=await f.text()}catch(e){bad++;continue}const big=t.length>2e6,r=await ktParseAsync(t,big?x=>peProg(`파일 ${fi}/${files.length} 읽는 중 · ${Math.round(x*100)}%`,((fi-1)+x)/files.length*.8):null);t='';if(!Object.keys(r.cnt).length){bad++;continue}rooms.push(r);peProg(`파일 ${fi}/${files.length} 읽었어요 · ${r.partner||'대화'}`,fi/files.length*.8);await peYield()}
@@ -4312,7 +4312,7 @@ async function sheetSend(url,body,ms=90000){
   try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'});
     const tx=await r.text();try{return JSON.parse(tx)}catch(e){throw {code:'bad'}}}catch(e){throw {code:e&&e.code==='bad'?'bad':e&&e.name==='AbortError'?'timeout':'offline'}}finally{clearTimeout(t)}}
 let sync={state:'off',at:0,left:0,code:''};
-const APPV='v58 · 1월 2일';
+const APPV='v59 · 1월 2일';
 const syncText=()=>sync.state==='ok'&&!sync.left?`마지막으로 맞춘 시각 ${pad(new Date(sync.at).getHours())}:${pad(new Date(sync.at).getMinutes())}.`:sync.state==='err'?(sync.code==='auth'?'연결 코드가 맞지 않아요. 연결을 끊고 새 코드를 넣어 주세요.':sync.code==='lock'?'시트의 기록을 풀지 못했어요. 이 기기의 기록은 그대로 있어요.':(sync.code==='timeout'?'시트가 제때 답하지 않았어요(시간 초과). 다시 올려요.':sync.code==='bad'?'시트가 알 수 없는 답을 보냈어요.':'지금은 시트에 닿지 않아요. 연결되면 알아서 올려요.'))+(sync.left?` 아직 못 올린 기록 ${sync.left}건.`:''):'맞추는 중이에요.';
 function onSync(s){sync={...sync,...s,...(s.state==='ok'?{at:Date.now()}:{})};
   if(s.state==='err')setBanner(s.code==='auth'?'구글시트 연결 코드가 맞지 않아요. 설정에서 다시 연결해 주세요. 넣은 내용은 이 기기에 남아 있어요.':s.code==='lock'?'시트에 있는 기록을 풀지 못해서 맞추기를 멈췄어요. 이 기기의 기록은 그대로 있어요.':s.code==='timeout'?'시트가 제때 답하지 않았어요(시간 초과). 넣은 내용은 이 기기에 두었다가 다시 올려요.':s.code==='bad'?'시트가 알 수 없는 답을 보냈어요. 넣은 내용은 이 기기에 있어요. Apps Script를 확인해야 할 수 있어요.':'지금 구글시트에 닿지 않아요. 넣은 내용은 이 기기에 두었다가 연결되면 올려요.');
