@@ -3225,20 +3225,35 @@ async function savePe(del){const f=$('peForm');if(!f)return;const id=f.dataset.i
 /* 이름 맞추기: ♥·이모지·공백·기호를 빼고 글자와 숫자만 비교 */
 const ktNorm=n=>String(n||'').normalize('NFC').replace(/[^\p{L}\p{N}]/gu,'').toLowerCase();
 /* 큰 파일(수십 MB)도 화면이 멈추지 않게 조각씩 읽음. onProg(0~1) */
-function ktParser(){const R={partner:'',cnt:{},seq:[]},pad=v=>String(v).padStart(2,'0');let day='',head=0,top='',n=0;const late=[];
-  /* 내보낸 대화는 늘 시간 순서라, 앞 줄보다 옛 시각이면 다른 대화를 복사해 붙인 내용임. 말한 사람으로 세지 않음.
-     '○○님이 공지를 등록했습니다 : …' 같은 안내 줄도 뺌 */
-  const put=(who,d)=>{const c=R.cnt[who]=R.cnt[who]||{};c[d]=(c[d]||0)+1;R.seq.push([who,d])};
-  const add=(who,d,ap,h,mi)=>{if(!who||!d||/^\(?(알 수 없음|Unknown)\)?$/i.test(who)||/님(?:이|께서|을|를|의)?\s.*(?:니다|어요|아요)\.?$/.test(who))return;n++;h=+h;if(ap==='오후'&&h<12)h+=12;else if(ap==='오전'&&h===12)h=0;const k=d+' '+pad(h)+':'+pad(mi);if(k<top){late.push([who,d]);return}top=k;put(who,d)};
-  /* 순서가 많이 섞인 파일이면 이 방법이 안 맞는 것이니 모두 셈 */
-  const end=()=>{if(late.length>n*.5)late.forEach(x=>put(...x));return R};
+function ktParser(){const R={partner:'',cnt:{},seq:[],bad:[]},pad=v=>String(v).padStart(2,'0');let day='',head=0,F='',host=-1,top=-1,run=[];const E=[],cut={};
+  /* 말한 사람만 셈. 복사해 붙인 다른 대화의 이름은 빼야 함(다섯 명 방이 일흔 명으로 나왔음)
+     1) 파일의 줄 모양은 하나뿐. 맨 처음 나온 모양과 다르면 붙인 글
+     2) 내용이 대화 줄로 시작하면 거기부터 붙인 글. 그 시각을 지날 때까지 뺌
+     3) 앞 줄보다 옛 시각이면 붙인 글. 300줄 넘게 이어지면 반대로 앞 줄이 내용 속 일정 같은 것 */
+  const RE={a:/^(\d{4})년 (\d{1,2})월 (\d{1,2})일 (?:(오전|오후) )?(\d{1,2}):(\d{2}), (.+?) : /,b:/^(\d{4})\. ?(\d{1,2})\. ?(\d{1,2})\.? (?:(오전|오후) )?(\d{1,2}):(\d{2}), (.+?) : /,p:/^\[(.+?)\] \[(오전|오후)? ?(\d{1,2}):(\d{2})\] /,c:/^(\d{4})-(\d{2})-(\d{2}) (\d{1,2}):(\d{2})(?::\d{2})?,(?:"((?:[^"]|"")*)"|([^,"]+)),/},DL=/^-+\s*(\d{4})년 (\d{1,2})월 (\d{1,2})일.*-+\s*$/,isMsg=s=>RE.a.test(s)||RE.b.test(s)||RE.p.test(s)||DL.test(s);
+  const no=w=>{cut[w]=(cut[w]||0)+1};
+  const back=()=>{const t=E.findLast(x=>x.ok);if(t){t.ok=0;no(t.w)}for(const x of run){x.ok=1;cut[x.w]--}top=run[run.length-1].k;run=[]};
+  const add=(f,who,d,ap,h,mi,rest)=>{who=who.trim();if(!who||!d||/^\(?(알 수 없음|Unknown)\)?$/i.test(who)||/님(?:이|께서|을|를|의)?\s.*(?:니다|어요|아요)\.?$/.test(who))return;
+    if(!F)F=f;if(f!==F){no(who);return}h=+h;if(ap==='오후'&&h<12)h+=12;else if(ap==='오전'&&h===12)h=0;const k=Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8))/6e4+h*60+ +mi;
+    if(host>=0){if(k<=host){no(who);return}host=-1}
+    const x={w:who,d,k,ok:1};E.push(x);if(k<top){x.ok=0;no(who);run.push(x);if(run.length>300)back();return}
+    run=[];top=k;if(f!=='c'&&isMsg(rest))host=k};
+  const end=()=>{const n={},D={};let all=0;for(const x of E)if(x.ok){n[x.w]=(n[x.w]||0)+1;(D[x.w]=D[x.w]||new Set()).add(x.d);all++}
+    if(run.length&&run.filter(x=>n[x.w]).length*2>run.length){for(const x of run){n[x.w]=(n[x.w]||0)+1;(D[x.w]=D[x.w]||new Set()).add(x.d);all++}back()}
+    /* 붙인 글에 더 많이 나온 이름, PC 파일에서 붙인 글이 있는 방에 잠깐 스친 이름도 뺌 */
+    const any=Object.values(cut).some(c=>c>0),out=w=>(cut[w]||0)>n[w]||F==='p'&&any&&n[w]*100<all&&(n[w]<6||D[w].size<2);
+    for(const x of E)if(x.ok&&!out(x.w)){const c=R.cnt[x.w]=R.cnt[x.w]||{};c[x.d]=(c[x.d]||0)+1;R.seq.push([x.w,x.d])}
+    R.bad=[...new Set([...Object.keys(cut).filter(w=>cut[w]>0),...Object.keys(n)])].filter(w=>!R.cnt[w]);return R};
   const line=ln=>{let m;
-    if(head<5){head++;if(!R.partner&&(m=ln.match(/^(.+?) 님과 카카오톡 대화/))){R.partner=m[1].trim();return}}
-    if((m=ln.match(/^-+\s*(\d{4})년 (\d{1,2})월 (\d{1,2})일.*-+\s*$/))){day=m[1]+'-'+pad(m[2])+'-'+pad(m[3]);return}
-    if((m=ln.match(/^(\d{4})년 (\d{1,2})월 (\d{1,2})일 (?:(오전|오후) )?(\d{1,2}):(\d{2}), (.+?) : /))||(m=ln.match(/^(\d{4})\. ?(\d{1,2})\. ?(\d{1,2})\.? (?:(오전|오후) )?(\d{1,2}):(\d{2}), (.+?) : /))){add(m[7].trim(),m[1]+'-'+pad(m[2])+'-'+pad(m[3]),m[4],m[5],m[6]);return}
-    if(day&&(m=ln.match(/^\[(.+?)\] \[(오전|오후)? ?(\d{1,2}):(\d{2})\] /))){add(m[1].trim(),day,m[2],m[3],m[4]);return}
+    if(head<5){head++;if(!R.partner&&(m=ln.match(/^\uFEFF?(.+?) 님과 카카오톡 대화/))){R.partner=m[1].trim();return}
+      /* 폰에서 내보낸 단톡은 '방 이름 5 카카오톡 대화'(숫자는 인원) */
+      if(!R.partner&&!E.length&&(m=ln.match(/^\uFEFF?(.+?)(?: \d+)? 카카오톡 대화\s*$/))){R.partner=m[1].trim();R.gp=true;return}}
+    if((m=ln.match(DL))){if(!F||F==='p'){const d=m[1]+'-'+pad(m[2])+'-'+pad(m[3]);if(d>=day)day=d}else if(!day)day=m[1]+'-'+pad(m[2])+'-'+pad(m[3]);return}
+    if((m=ln.match(RE.a))){add('a',m[7],m[1]+'-'+pad(m[2])+'-'+pad(m[3]),m[4],m[5],m[6],ln.slice(m[0].length));return}
+    if((m=ln.match(RE.b))){add('b',m[7],m[1]+'-'+pad(m[2])+'-'+pad(m[3]),m[4],m[5],m[6],ln.slice(m[0].length));return}
+    if(day&&(m=ln.match(RE.p))){add('p',m[1],day,m[2],m[3],m[4],ln.slice(m[0].length));return}
     /* 맥 카톡 csv: 2026-12-20 20:00:00,"이름","내용" */
-    if((m=ln.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{1,2}):(\d{2})(?::\d{2})?,"((?:[^"]|"")*)",/))||(m=ln.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{1,2}):(\d{2})(?::\d{2})?,([^,"]+),/)))add(m[6].replace(/""/g,'"').trim(),m[1]+'-'+m[2]+'-'+m[3],'',m[4],m[5])};
+    if((m=ln.match(RE.c)))add('c',(m[6]??m[7]).replace(/""/g,'"'),m[1]+'-'+m[2]+'-'+m[3],'',m[4],m[5],'')};
   return {end,line}}
 function ktParse(text){const P=ktParser();for(const ln of text.split(/\r?\n/))P.line(ln);return P.end()}
 async function ktParseAsync(text,onProg){const P=ktParser(),N=text.length;let i=0,k=0;
@@ -3365,6 +3380,16 @@ function peOnlySheet(){const L=peOnlyG().sort((a,b)=>a.name.localeCompare(b.name
   openSheet(`<h3>단톡에만 있는 사람 ${L.length}명</h3><p class="sub">남길 사람은 눌러서 빼 주세요.</p><div class="pelk ktgo" id="ktgL">${L.map(p=>`<button type="button" data-ktgk="${esc(p.id)}" aria-pressed="true">${esc(p.name)}</button>`).join('')}</div><div class="actions"><button class="btn ghost" type="button" data-close>닫기</button><button class="btn danger" type="button" id="ktgGo">${L.length}명 지우기</button></div>`,null)}
 async function peOnlyGo(){const X=new Set([...document.querySelectorAll('#ktgL [aria-pressed=true]')].map(b=>b.dataset.ktgk)),P=store.people;if(!X.size)return;closeSheet();
   store.people={...P,list:P.list.filter(p=>!X.has(p.id)),meets:P.meets.filter(m=>!X.has(m.pid)),groups:(P.groups||[]).map(g=>({...g,members:g.members.filter(k=>!X.has(k))})).filter(g=>g.members.length)};if(await savePeople())toast(X.size+'명을 지웠어요')}
+/* 전에 붙인 글에서 잘못 들어온 이름을 그 방에서 빼고, 그 밖에 아무 기록도 적은 것도 없으면 사람도 뺌 */
+function ktUnbad(rooms){let n=0;for(const r of rooms){if(!r.bad||!r.bad.length)continue;const P=store.people,gk=ktNorm((r.partner||'단톡').slice(0,40)),B=new Set(r.bad.map(ktNorm).filter(Boolean)),G=(P.groups||[]).find(g=>ktNorm(g.name)===gk||(g.alias||[]).some(a=>ktNorm(a)===gk));
+    const g1=e=>({...e,g:(e.g||[]).filter(g=>!(B.has(ktNorm(e.n))&&ktNorm(g.name)===gk))}),ok=e=>e.g.length||Object.keys(e.one||{}).length,pend=(P.pend||[]).map(g1).filter(ok),drop=(P.drop||[]).map(g1).filter(ok);
+    if(!G){store.people={...P,pend,drop};continue}const now=new Set(Object.keys(r.cnt).map(ktNorm)),X=new Set(P.list.filter(p=>{const A=[p.name,...p.alias].map(ktNorm);return G.members.includes(p.id)&&A.some(a=>B.has(a))&&!A.some(a=>now.has(a))}).map(p=>p.id));
+    const meets=P.meets.filter(m=>!(X.has(m.pid)&&m.how==='단톡'&&m.gid===G.id)),groups=P.groups.map(g=>g===G?{...g,members:g.members.filter(k=>!X.has(k))}:g),has=new Set([...meets.map(m=>m.pid),...groups.flatMap(g=>g.members),...P.list.flatMap(p=>p.links)]);
+    const list=P.list.filter(p=>!(X.has(p.id)&&!has.has(p.id)&&!p.tel&&!p.near&&!p.memo&&!p.bday&&!p.anv?.length&&!p.hist.length&&!p.links.length&&!p.wg));n+=P.list.length-list.length;store.people={...P,pend,drop,list,meets,groups}}return n}
+/* 전에 방 이름을 못 읽어 '단톡' 한 방에 섞였던 기록을, 이름을 읽은 방의 것만큼 덜어 냄 */
+function ktUnmix(rooms){for(const r of rooms){if(!r.gp)continue;const P=store.people,G=(P.groups||[]).find(g=>g.name==='단톡');if(!G)return;const D={};for(const [w,c] of Object.entries(r.cnt))D[ktNorm(w)]=c;
+    const X=new Map();P.list.forEach(p=>{if(G.members.includes(p.id))for(const a of [p.name,...p.alias])if(D[ktNorm(a)])X.set(p.id,D[ktNorm(a)])});const meets=P.meets.filter(m=>!(m.how==='단톡'&&m.gid===G.id&&X.get(m.pid)?.[m.d])),still=new Set(meets.filter(m=>m.gid===G.id).map(m=>m.pid));
+    store.people={...P,meets,groups:P.groups.map(g=>g===G?{...g,members:g.members.filter(k=>!X.has(k)||still.has(k))}:g).filter(g=>g.name!=='단톡'||g.members.length)}}}
 async function ktImport(files){try{return await ktImport0(files)}catch(e){console.error(e);toast('카톡을 불러오지 못했어요. 파일을 조금씩 나눠서 다시 해 주세요.')}finally{peProg(null)}}
 async function ktImport0(files0){ktFiles=files0;peProg('파일 여는 중',.02);const old=ktRead&&ktRead.f===files0?ktRead:null,files=old?[]:await peFiles(files0),rooms=old?old.rooms:[];let bad=old?old.bad:0,fi=0;
   for(const f of files){peProg(`파일 ${++fi}/${files.length} 읽는 중`,(fi-1)/files.length*.8);await peYield();let t='';try{t=await f.text()}catch(e){bad++;continue}const big=t.length>2e6,r=await ktParseAsync(t,big?x=>peProg(`파일 ${fi}/${files.length} 읽는 중 · ${Math.round(x*100)}%`,((fi-1)+x)/files.length*.8):null);t='';if(!Object.keys(r.cnt).length){bad++;continue}rooms.push(r);peProg(`파일 ${fi}/${files.length} 읽었어요 · ${r.partner||'대화'}`,fi/files.length*.8);await peYield()}
@@ -3375,7 +3400,7 @@ async function ktImport0(files0){ktFiles=files0;peProg('파일 여는 중',.02);
   if(!me)for(const r of rooms){const w=Object.keys(r.cnt);if(w.length===2&&r.partner&&w.includes(r.partner)){me=w.find(x=>x!==r.partner);break}}
   if(!me){openSheet(`<h3>카톡 불러오기</h3><p class="sub">어느 이름이 나인지 못 찾았어요. 내 카톡 이름을 골라 주세요.${bad?` 읽지 못한 파일 ${bad}개.`:''}</p><div class="pelk">${Object.keys(seen).sort((a,b)=>seen[b]-seen[a]).slice(0,40).map(w=>`<button type="button" data-ktme="${esc(w)}">${esc(w)}</button>`).join('')}</div>`,null);return}
   /* 방 이름이 사람 이름인데 그 방에 이름이 여럿 나오면(카톡 이름을 바꿨거나 잠깐 초대한 경우) 갠톡인지 단톡인지 물어봄. 답은 방 이름별로 기억 */
-  const RK=store.people.rk||{};for(const r of rooms){const oth=Object.keys(r.cnt).filter(w=>w!==me);if(!r.partner||!oth.length||RK[ktNorm(r.partner)])continue;
+  const RK=store.people.rk||{};for(const r of rooms){const oth=Object.keys(r.cnt).filter(w=>w!==me);if(r.gp||!r.partner||!oth.length||RK[ktNorm(r.partner)])continue;
     if(!oth.some(w=>ktNorm(w)===ktNorm(r.partner))){if(!ktOdd(r,oth,me))continue;const one=oth.length===1;
       openSheet(`<h3>방 이름과 말한 사람이 달라요</h3><div class="ktod"><span>방 이름</span><b>${esc(r.partner)}</b><span>말한 사람</span><b>${oth.slice(0,6).map(esc).join(', ')}</b></div><div class="btnrow ktob"><button class="btn" type="button" data-ktrk="1" data-ktroom="${esc(r.partner)}">같은 사람</button>${one?`<button class="btn ghost" type="button" data-ktrk="s" data-ktroom="${esc(r.partner)}">다른 사람</button>`:''}<button class="btn ghost" type="button" data-ktrk="g" data-ktroom="${esc(r.partner)}">단톡</button></div>`,null);peProg(null);return}
     if(oth.length<2)continue;
@@ -3384,27 +3409,26 @@ async function ktImport0(files0){ktFiles=files0;peProg('파일 여는 중',.02);
   /* 사람별 기록: one = 1:1 날짜별 보냄·받음, g = 단톡별 같이 말한 날 */
   const B={},rs=[],also={};const ent=n=>B[n]=B[n]||{n,one:{},g:[]};
   for(const r of rooms){const who=Object.keys(r.cnt);let oth=who.filter(w=>w!==me);
-    if(oth.length&&r.partner&&RK[ktNorm(r.partner)]==='1'&&!(oth.length===1&&ktNorm(oth[0])===ktNorm(r.partner))){oth.forEach(w=>also[w]=r.partner);const c={};for(const w of oth)for(const [d,n] of Object.entries(r.cnt[w]))c[d]=(c[d]||0)+n;r.cnt={[me]:r.cnt[me]||{},[r.partner]:c};oth=[r.partner]}
-    if(oth.length<=1&&!(r.partner&&RK[ktNorm(r.partner)]==='g')){const o=oth[0]||r.partner;if(!o||o===me){rs.push({r:r.partner||'이름 없는 방',k:'1:1',n:0,w:'상대가 없음'});continue}rs.push({r:r.partner||o,k:'1:1',n:1,w:'',ppl:[o]});const g=ent(o).one;for(const [d,n] of Object.entries(r.cnt[o]||{}))(g[d]=g[d]||{s:0,r:0}).r+=n;for(const [d,n] of Object.entries(r.cnt[me]||{}))(g[d]=g[d]||{s:0,r:0}).s+=n;continue}
+    if(!r.gp&&oth.length&&r.partner&&RK[ktNorm(r.partner)]==='1'&&!(oth.length===1&&ktNorm(oth[0])===ktNorm(r.partner))){oth.forEach(w=>also[w]=r.partner);const c={};for(const w of oth)for(const [d,n] of Object.entries(r.cnt[w]))c[d]=(c[d]||0)+n;r.cnt={[me]:r.cnt[me]||{},[r.partner]:c};oth=[r.partner]}
+    if(oth.length<=1&&!r.gp&&!(r.partner&&RK[ktNorm(r.partner)]==='g')){const o=oth[0]||r.partner;if(!o||o===me){rs.push({r:r.partner||'이름 없는 방',k:'1:1',n:0,w:'상대가 없음'});continue}rs.push({r:r.partner||o,k:'1:1',n:1,w:'',ppl:[o]});const g=ent(o).one;for(const [d,n] of Object.entries(r.cnt[o]||{}))(g[d]=g[d]||{s:0,r:0}).r+=n;for(const [d,n] of Object.entries(r.cnt[me]||{}))(g[d]=g[d]||{s:0,r:0}).s+=n;continue}
     const days={};for(const w of oth)for(const d of Object.keys(r.cnt[w]))if(r.cnt[me]&&r.cnt[me][d])(days[w]=days[w]||{})[d]=false;
     for(let i=1;i<r.seq.length;i++){const [a,da]=r.seq[i-1],[b,db]=r.seq[i];if(da!==db)continue;if(a===me&&days[b]&&days[b][db]!==undefined)days[b][db]=true;if(b===me&&days[a]&&days[a][da]!==undefined)days[a][da]=true}
     const name=(r.partner||'단톡').slice(0,40),last=Object.keys(r.cnt).flatMap(w=>Object.keys(r.cnt[w])).sort().pop()||'';
     for(const w of oth)ent(w).g.push({name,last,days:days[w]||{}});const md=Object.keys(r.cnt[me]||{}).length;rs.push({r:name,k:'단톡',n:oth.length,w:md?'':'내가 말한 날이 없음',ppl:oth,md})}
-  /* 말한 사람은 단톡이어도 모두 넣음. 1:1로만 알고 최근 1년에 서로 보낸 날이 3일이 안 되면 '빠진 사람'으로 */
+  /* 말한 사람은 단톡이어도, 연락이 뜸해도 모두 넣음 */
   const skip=new Set((store.people.skip||[]).map(ktNorm)),y1=addDays(todayStr(),-365),merge=(arr,e)=>{const i=arr.findIndex(x=>ktNorm(x.n)===ktNorm(e.n));if(i>=0){const o=arr[i];for(const [d,c] of Object.entries(e.one))o.one[d]=c;o.g=[...o.g.filter(x=>!e.g.some(y=>ktNorm(y.name)===ktNorm(x.name))),...e.g]}else arr.push(e)};
-  let pend=(store.people.pend||[]).slice(),drop=(store.people.drop||[]).slice(),auto=0,add=0,low=0,sk=0;store.people={...store.people,me};const st={},done=new Set(Object.keys(also).filter(w=>!B[w]).map(ktNorm));
+  ktUnmix(rooms);const un=ktUnbad(rooms);let pend=(store.people.pend||[]).slice(),drop=(store.people.drop||[]).slice(),auto=0,add=0,sk=0;store.people={...store.people,me};const st={},done=new Set(Object.keys(also).filter(w=>!B[w]).map(ktNorm));
   for(const e of Object.values(B)){if(ktNorm(e.n)&&skip.has(ktNorm(e.n))){sk++;st[e.n]='넣지 않기로 한 이름';continue}
-    const few=!e.g.length&&Object.entries(e.one).filter(([d,c])=>d>=y1&&c.s>0&&c.r>0).length<3,w=ktPlace(e,!few);
+    const w=ktPlace(e,true);
     if(w==='auto'||w==='new'){w==='new'?add++:auto++;st[e.n]='';done.add(ktNorm(e.n));continue}
     if(w==='none')continue;
-    if(few){merge(drop,e);low++;st[e.n]='기준 밑';continue}
     merge(pend,e);st[e.n]='확인 필요'}
   /* 같은 사람이라고 답한 이름은 별칭으로 기억 */
   for(const [w,to] of Object.entries(also)){const pid=ktAuto(to);if(pid&&!ktAuto(w))store.people={...store.people,list:store.people.list.map(p=>p.id===pid?{...p,alias:[...p.alias,w.slice(0,40)].slice(-10)}:p)}}
   const has1=x=>(Object.keys(x.one||{}).length>0||(x.g||[]).length>0)&&!done.has(ktNorm(x.n));pend=pend.filter(has1).filter(x=>!drop.some(y=>y.n===x.n));drop=drop.filter(has1).slice(-500);const ask=pend.length;
   /* 가져오기 칸에 남길 요약: 방 이름과 잡힌 사람 수만 */
-  const log=rs.map(x=>{const lo=(x.ppl||[]).filter(w=>st[w]==='기준 밑').length;return {r:x.r.slice(0,40),k:x.k,n:x.n,ok:(x.ppl||[]).filter(w=>st[w]==='').length,ask:(x.ppl||[]).filter(w=>st[w]==='확인 필요').length,w:x.w||(lo?(x.k==='1:1'?'연락이 적어 뺌':'연락 적은 '+lo+'명 뺌'):'')}});
-  store.people=normPeople({...store.people,pend,drop,klog:{d:todayStr(),me,bad,rooms:log,sum:`자동 연결 ${auto} · 새로 추가 ${add} · 확인 필요 ${ask}${low?' · 빠진 사람 '+low:''}${sk?' · 전에 뺀 이름 '+sk:''}`},imp:{...(store.people.imp||{}),kt:todayStr()}});peProg('저장 중',.93);await peYield();await savePeople();
+  const log=rs.map(x=>{return {r:x.r.slice(0,40),k:x.k,n:x.n,ok:(x.ppl||[]).filter(w=>st[w]==='').length,ask:(x.ppl||[]).filter(w=>st[w]==='확인 필요').length,w:x.w||(x.k==='1:1'&&(x.ppl||[]).some(w=>st[w]==='넣지 않기로 한 이름')?'전에 뺀 이름':'')}});
+  store.people=normPeople({...store.people,pend,drop,klog:{d:todayStr(),me,bad,rooms:log,sum:`자동 연결 ${auto} · 새로 추가 ${add} · 확인 필요 ${ask}${un?' · 잘못 들어온 '+un+'명 뺌':''}${sk?' · 전에 뺀 이름 '+sk:''}`},imp:{...(store.people.imp||{}),kt:todayStr()}});peProg('저장 중',.93);await peYield();await savePeople();
   const nG=new Set(rooms.filter(r=>Object.keys(r.cnt).filter(w=>w!==me).length>1).map(r=>r.partner)).size;
   toast(store.people.klog.sum);ktMe='';ktFiles=null;ktRead=null;
   if(store.people.pend.length)ktList('pend')}
@@ -3643,7 +3667,7 @@ function openExtra(id){
 let setSub='',setIn='';
 const onoff=v=>v?'켜짐':'꺼짐';
 /* 새로워진 것: 올릴 때마다 v를 바꾸고 사용하는 데 달라진 것만 짧게 */
-const NEWS={v:'46',t:['카톡 불러오기가 말한 사람만 읽어요. 단톡에서 말한 사람도 모두 넣어요.','방 이름과 말한 사람이 다르면 누구인지 한 번만 물어요.','가져오기에서 단톡에만 있는 사람을 보고 정리할 수 있어요.']};
+const NEWS={v:'47',t:['카톡에 복사해 붙인 대화 속 이름은 이제 사람으로 안 세요. 파일을 다시 불러오면 잘못 들어온 사람이 빠져요.','방 이름과 말한 사람이 다르면 누구인지 한 번만 물어요.','가져오기에서 단톡에만 있는 사람을 보고 정리할 수 있어요.']};
 /* 작은 마름모: 앱이 새로 찾은 것·새로워진 것은 보면 사라지고, 사람이 고쳐야 할 문제는 고치면 사라짐.
    잠깐 인터넷이 끊긴 것이나 늘 보이는 할 일(빈 답변, 면접 날짜)에는 띄우지 않음. [메뉴, 안쪽 탭, 줄] */
 function mkList(){const L=[],o=config.seen||{},C=config.caseOff?[]:store.cases.cand.map(c=>c.k);
@@ -4370,7 +4394,7 @@ async function sheetSend(url,body,ms=90000){
   try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'});
     const tx=await r.text();try{return JSON.parse(tx)}catch(e){throw {code:'bad'}}}catch(e){throw {code:e&&e.code==='bad'?'bad':e&&e.name==='AbortError'?'timeout':'offline'}}finally{clearTimeout(t)}}
 let sync={state:'off',at:0,left:0,code:''};
-const APPV='v63 · 1월 2일';
+const APPV='v64 · 1월 2일';
 const syncText=()=>sync.state==='ok'&&!sync.left?`마지막으로 맞춘 시각 ${pad(new Date(sync.at).getHours())}:${pad(new Date(sync.at).getMinutes())}.`:sync.state==='err'?(sync.code==='auth'?'연결 코드가 맞지 않아요. 연결을 끊고 새 코드를 넣어 주세요.':sync.code==='lock'?'시트의 기록을 풀지 못했어요. 이 기기의 기록은 그대로 있어요.':(sync.code==='timeout'?'시트가 제때 답하지 않았어요(시간 초과). 다시 올려요.':sync.code==='bad'?'시트가 알 수 없는 답을 보냈어요.':'지금은 시트에 닿지 않아요. 연결되면 알아서 올려요.'))+(sync.left?` 아직 못 올린 기록 ${sync.left}건.`:''):'맞추는 중이에요.';
 function onSync(s){sync={...sync,...s,...(s.state==='ok'?{at:Date.now()}:{})};
   if(s.state==='err')setBanner(s.code==='auth'?'구글시트 연결 코드가 맞지 않아요. 설정에서 다시 연결해 주세요. 넣은 내용은 이 기기에 남아 있어요.':s.code==='lock'?'시트에 있는 기록을 풀지 못해서 맞추기를 멈췄어요. 이 기기의 기록은 그대로 있어요.':s.code==='timeout'?'시트가 제때 답하지 않았어요(시간 초과). 넣은 내용은 이 기기에 두었다가 다시 올려요.':s.code==='bad'?'시트가 알 수 없는 답을 보냈어요. 넣은 내용은 이 기기에 있어요. Apps Script를 확인해야 할 수 있어요.':'지금 구글시트에 닿지 않아요. 넣은 내용은 이 기기에 두었다가 연결되면 올려요.');
