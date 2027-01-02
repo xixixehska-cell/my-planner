@@ -1,5 +1,5 @@
 /* 앱 껍데기만 보관. 기록은 보관하지 않음 */
-const SHELL='planner-shell-v59',FONTS='planner-fonts-v1';
+const SHELL='planner-shell-v60',FONTS='planner-fonts-v1';
 const HOME=new URL('./',self.location).href;
 const FILES=['','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png','badge-96.png'].map(p=>HOME+p);
 self.addEventListener('install',e=>e.waitUntil(caches.open(SHELL).then(c=>c.addAll(FILES.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
@@ -15,8 +15,12 @@ async function keep(req,name){
   const c=await caches.open(name),hit=await c.match(req);if(hit)return hit;
   const r=await fetch(req);if(r.ok||r.type==='opaque')c.put(req,r.clone());return r;
 }
+/* 공유로 받은 파일: 내 파일에서 여러 개 고르고 공유 → 차곡. 이 기기 안에 잠깐 두었다가 차곡이 읽으면 바로 지움 */
+async function shareIn(req){let n=0;try{const fd=await req.formData(),c=await caches.open('planner-share');for(const k of await c.keys())await c.delete(k);
+  for(const f of fd.getAll('f')){if(!f||typeof f==='string')continue;await c.put(HOME+'share-file/'+(n++),new Response(f,{headers:{'x-name':encodeURIComponent(f.name||('file'+n))}}))}}catch(x){}
+  return Response.redirect(HOME+'?shared='+n,303)}
 self.addEventListener('fetch',e=>{
-  const req=e.request,u=new URL(req.url);if(req.method!=='GET')return;
+  const req=e.request,u=new URL(req.url);if(req.method==='POST'&&u.href===HOME+'share-in'){e.respondWith(shareIn(req));return}if(req.method!=='GET')return;
   if(u.origin===location.origin){
     if(req.mode==='navigate'){if(u.origin+u.pathname===HOME)e.respondWith(page(req));return}
     if(FILES.includes(u.href))e.respondWith(keep(req,SHELL));
