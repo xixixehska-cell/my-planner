@@ -1067,14 +1067,17 @@ const normAssets=d=>{const c=ACFG0();if(!d||typeof d!=='object')return c;const S
 store.assets=ACFG0();
 /* 사람: list = 사람 카드, meets = 만남 기록. near 0이면 만남 기록으로 가까운 정도를 정함 */
 const PCFG0=()=>({list:[],meets:[],groups:[]});
+/* 확인 목록·빠진 사람에 쌓아 두는 날짜별 기록은 최근 400일만. 오래 쓴 1:1방(몇 년치)은 한 사람 기록이 시트 한 칸보다 커져서 맞추기가 막혔음 */
+const peKeep=o=>{if(!o||typeof o!=='object')return {};const k=Object.keys(o).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)).sort().slice(-400);const r={};for(const x of k)r[x]=o[x];return r};
+const peKtE=x=>({n:x.n.slice(0,40),one:peKeep(x.one),g:Array.isArray(x.g)?x.g.filter(g=>g&&typeof g.name==='string').slice(0,20).map(g=>({...g,days:peKeep(g.days)})):[]});
 const normPeople=d=>{const c=PCFG0();if(!d||typeof d!=='object')return c;const S=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
   c.list=(Array.isArray(d.list)?d.list:[]).filter(x=>x&&typeof x.id==='string'&&S(x.name,40)).slice(0,2000).map(x=>({id:x.id,name:S(x.name,40),tel:S(x.tel,20),tags:[...new Set((Array.isArray(x.tags)?x.tags:[]).map(t=>S(t,12)).map(t=>/^(회사|출입처|업무)$/.test(t)?'업무':t).filter(Boolean))].slice(0,6),near:[1,2,3].includes(x.near)?x.near:0,org:S(x.org,40),role:S(x.role,40),hist:(Array.isArray(x.hist)?x.hist:[]).filter(h=>h&&typeof h==='object').slice(-10).map(h=>({org:S(h.org,40),role:S(h.role,40),to:S(h.to,10)})),bday:/^\d{2}-\d{2}$/.test(x.bday||'')?x.bday:'',bcal:['음','윤'].includes(x.bcal)?x.bcal:'',anv:(Array.isArray(x.anv)?x.anv:[]).filter(a=>a&&parseD(a.d)&&S(a.n,20)).slice(0,5).map(a=>({n:S(a.n,20),d:a.d,cal:['음','윤'].includes(a.cal)?a.cal:''})),memo:S(x.memo,500),wg:['동료','출입처','전문가'].includes(x.wg)?x.wg:'',alias:[...new Set((Array.isArray(x.alias)?x.alias:[]).map(a=>S(a,40)).filter(Boolean))].slice(0,10),links:(Array.isArray(x.links)?x.links:[]).filter(k=>typeof k==='string').slice(0,40)}));
   const ids=new Set(c.list.map(x=>x.id));c.list.forEach(x=>{x.links=x.links.filter(k=>ids.has(k)&&k!==x.id)});
   if(typeof d.me==='string')c.me=d.me.slice(0,40);
   if(typeof d.myorg==='string')c.myorg=d.myorg.slice(0,40);
-  c.pend=(Array.isArray(d.pend)?d.pend:[]).filter(x=>x&&typeof x.n==='string'&&x.n).slice(0,300).map(x=>({n:x.n.slice(0,40),one:x.one&&typeof x.one==='object'?x.one:{},g:Array.isArray(x.g)?x.g.filter(g=>g&&typeof g.name==='string').slice(0,20):[]}));
+  c.pend=(Array.isArray(d.pend)?d.pend:[]).filter(x=>x&&typeof x.n==='string'&&x.n).slice(0,300).map(peKtE);
   c.skip=(Array.isArray(d.skip)?d.skip:[]).filter(x=>typeof x==='string').slice(-500);
-  c.drop=(Array.isArray(d.drop)?d.drop:[]).filter(x=>x&&typeof x.n==='string'&&x.n).slice(-500).map(x=>({n:x.n.slice(0,40),one:x.one&&typeof x.one==='object'?x.one:{},g:Array.isArray(x.g)?x.g.filter(g=>g&&typeof g.name==='string').slice(0,20):[]}));
+  c.drop=(Array.isArray(d.drop)?d.drop:[]).filter(x=>x&&typeof x.n==='string'&&x.n).slice(-500).map(peKtE);
   if(d.klog&&typeof d.klog==='object')c.klog={d:S(d.klog.d,10),me:S(d.klog.me,40),bad:d.klog.bad|0,sum:S(d.klog.sum,80),rooms:(Array.isArray(d.klog.rooms)?d.klog.rooms:[]).slice(0,200).map(x=>({r:S(x.r,40),k:S(x.k,4),n:x.n|0,ok:x.ok|0,ask:x.ask|0,w:S(x.w,30)}))};
   /* 카톡 이름별로 기억해 둔 것: no = 아니라고 한 사람, org·role·tags = 새 사람으로 넣을 때 미리 채울 값 */
   c.hint={};if(d.hint&&typeof d.hint==='object')for(const [k,v] of Object.entries(d.hint).slice(0,300))if(v&&typeof v==='object')c.hint[k.slice(0,40)]={no:(Array.isArray(v.no)?v.no:[]).filter(x=>typeof x==='string').slice(0,20),org:S(v.org,40),role:S(v.role,40),tags:(Array.isArray(v.tags)?v.tags:[]).map(t=>S(t,12)).filter(Boolean).slice(0,6)};
@@ -1821,7 +1824,7 @@ const dueText=a=>a.stage==='면접'?`${a.company} 면접`:`${a.company}${a.role?
 function setBanner(t){const b=$('banner');b.textContent=t||'';b.hidden=!t}
 
 function subscribe(){
-  let waiting=setTimeout(()=>{if(!loaded.apps||!loaded.logs||!loaded.days){if(sync.state==='busy'){window.__waitB=1;setBanner(`시트와 맞추는 중이에요${sync.left?' · 남은 기록 '+sync.left+'건':''}`)}else setBanner('저장된 내용을 아직 불러오지 못했어요. 화면이 최신이 아닐 수 있어요.')}},10000);
+  let waiting=setTimeout(()=>{if(!loaded.apps||!loaded.logs||!loaded.days){if(sync.state==='busy'){window.__waitB=1;setBanner(`시트에 올리는 중${sync.left?' · '+sync.left+'건':''}`)}else setBanner('저장된 내용을 아직 불러오지 못했어요. 화면이 최신이 아닐 수 있어요.')}},10000);
   const done=()=>{if(loaded.apps&&loaded.logs&&loaded.days){clearTimeout(waiting);setBanner('')}};
   ['apps','logs','days','weeks'].forEach(c=>{
     db.collection(c).onSnapshot(snap=>{
@@ -1836,9 +1839,9 @@ function subscribe(){
   const peJoin=()=>{const d=peRaw.doc||{},R=peRaw,cat=(o,key)=>Object.keys(o).sort((a,b)=>a.localeCompare(b,'en',{numeric:true})).flatMap(k=>o[k]);
     peSaved={};if(peRaw.doc)peSaved['config/people']=JSON.stringify(peRaw.doc);for(const [c,o] of [['pmeets',R.m],['plist',R.l],['ppend',R.p],['pdrop',R.r]])for(const k of Object.keys(o))peSaved[c+'/'+k]=JSON.stringify(c==='pmeets'?{meets:o[k]}:{v:o[k]});
     const has=o=>Object.keys(o).length;
-    store.people=normPeople({...d,list:has(R.l)?cat(R.l):d.list||[],pend:has(R.p)?cat(R.p):d.pend||[],drop:has(R.r)?cat(R.r):d.drop||[],meets:has(R.m)?cat(R.m):(d.meets||[])});peNotes();render();
+    const LO=peLocalGet();store.people=normPeople({...d,list:has(R.l)?cat(R.l):d.list||[],pend:LO?LO.pend:has(R.p)?cat(R.p):d.pend||[],drop:LO?LO.drop:has(R.r)?cat(R.r):d.drop||[],meets:has(R.m)?cat(R.m):(d.meets||[])});peNotes();render();
     /* 예전 방식(한 칸에 다 넣음)으로 저장된 게 있으면 한 번 나눠서 다시 저장. 한 칸이 너무 크면 시트가 받지 못해 맞추기가 멈춤 */
-    if(!peMig&&(Array.isArray(d.list)&&d.list.length||Array.isArray(d.pend)&&d.pend.length||Array.isArray(d.drop)&&d.drop.length||Array.isArray(d.meets)&&d.meets.length||Object.keys(R.m).some(k=>!k.includes('~')))){peMig=true;setTimeout(()=>savePeople(),1500)}};
+    if(!peMig&&(Array.isArray(d.list)&&d.list.length||Array.isArray(d.pend)&&d.pend.length||Array.isArray(d.drop)&&d.drop.length||Array.isArray(d.meets)&&d.meets.length||Object.keys(R.m).some(k=>!k.includes('~'))||has(R.p)||has(R.r))){peMig=true;setTimeout(()=>savePeople(),1500)}};
   db.doc('config/people').onSnapshot(s=>{peRaw.doc=s.exists?s.data():null;peJoin()},()=>{});
   db.collection('pmeets').onSnapshot(s=>{peRaw.m={};s.docs.forEach(x=>{const v=x.data();if(/^\d{4}-\d{2}(~\d+)?$/.test(x.id)&&v&&Array.isArray(v.meets))peRaw.m[x.id]=v.meets});peJoin()},()=>{});
   for(const [c,k] of [['plist','l'],['ppend','p'],['pdrop','r']])db.collection(c).onSnapshot(s=>{peRaw[k]={};s.docs.forEach(x=>{const v=x.data();if(/^\d+$/.test(x.id)&&v&&Array.isArray(v.v))peRaw[k][x.id]=v.v});peJoin()},()=>{});
@@ -1859,6 +1862,7 @@ const normCo=s=>String(s||'').replace(/\s|\(주\)|㈜|주식회사/g,'').toLower
 const findApp=co=>{const n=normCo(co);if(n.length<2)return null;let hit=null;for(const [id,a] of Object.entries(store.apps)){const m=normCo(a.company);if(m===n)return id;if(m.length>=2&&(m.includes(n)||n.includes(m)))hit=hit||id}return hit};
 async function saveHealth(){if(!db){saveLocal();render();return true}render();try{await db.doc('config/health').set(JSON.parse(JSON.stringify(store.health)));return true}catch(e){toast('저장하지 못했어요. 잠시 뒤 다시 해주세요.');return false}}
 let peRaw={doc:null,m:{},l:{},p:{},r:{}},peSaved={},peMig=false;
+const PELK='chagok-pe-local',peLocalGet=()=>{try{return JSON.parse(localStorage.getItem(PELK)||'null')}catch(e){return null}},peLocalSet=o=>{try{localStorage.setItem(PELK,JSON.stringify(o))}catch(e){}};
 /* 저장할 땐 다시 만들 수 있는 글(보냄·받음, 모임 이름)은 빼서 작게. 불러올 때 peNotes로 다시 채움 */
 const peSlim=m=>{const o={...m};if(!o.todo)delete o.todo;if(o.how==='카톡'||o.how==='문자'||o.how==='단톡')delete o.note;return o};
 function peNotes(){const G=store.people.groups||[];store.people.meets.forEach(m=>{if(m.note)return;if((m.how==='카톡'||m.how==='문자')&&(m.s!=null||m.r!=null))m.note='보냄 '+(m.s||0)+' · 받음 '+(m.r||0);else if(m.how==='단톡')m.note=(G.find(g=>g.id===m.gid)||{}).name||''})}
@@ -1868,7 +1872,9 @@ async function savePeople(){if(!db){saveLocal();render();return true}render();
   try{const {meets,list,pend,drop,...rest}=JSON.parse(JSON.stringify(store.people)),W={},by={};
     meets.map(peSlim).forEach(m=>(by[m.d.slice(0,7)]=by[m.d.slice(0,7)]||[]).push(m));
     for(const [k,v] of Object.entries(by))peChunk(v).forEach((c,i)=>W['pmeets/'+k+'~'+i]={meets:c});
-    for(const [c,a] of [['plist',list],['ppend',pend||[]],['pdrop',drop||[]]])peChunk(a).forEach((x,i)=>W[c+'/'+i]={v:x});
+    peChunk(list).forEach((x,i)=>W['plist/'+i]={v:x});
+    /* 확인할 이름·빠진 사람은 날짜별 기록이 많아 시트에 안 올리고 이 폰에만 */
+    peLocalSet({pend:pend||[],drop:drop||[]});
     W['config/people']=rest;
     const paths=new Set([...Object.keys(W),...Object.keys(peSaved)]);let i=0;
     for(const p of paths){const v=W[p],j=v?JSON.stringify(v):null;if(peSaved[p]===j)continue;if(v)await db.doc(p).set(v);else await db.doc(p).delete();if(j)peSaved[p]=j;else delete peSaved[p];if(++i%8===0)await peYield()}
@@ -3302,7 +3308,12 @@ const peYield=()=>new Promise(r=>setTimeout(r,0));
 /* 파일 고르는 칸은 화면 밖 body에 하나씩 고정. 폰에서 파일 창에 갔다 오는 사이 화면이 다시 그려지면
    안에 있던 칸이 사라져서 고른 파일이 앱에 전달되지 않았음 */
 function pePick(id){let i=document.getElementById(id);if(!i){i=document.createElement('input');i.type='file';i.id=id;i.hidden=true;document.body.appendChild(i)}
-  const json=id==='peInFile';i.accept=json?'.json,application/json':'.txt,.csv,.zip,text/plain,text/csv,application/zip';i.multiple=!json;i.value='';i.click()}
+  const json=id==='peInFile';i.accept=json?'.json,application/json':'.txt,.csv,.zip,text/plain,text/csv,application/zip';i.multiple=!json;i.value='';
+  /* 파일 창에서 돌아왔을 때 무엇이 왔는지 꼭 한 줄로: 받은 수, 취소, 아무것도 안 옴 */
+  if(!i.dataset.w){i.dataset.w=1;i.addEventListener('cancel',()=>{pickGot=1;toast('파일 창이 파일 없이 닫혔어요')})}
+  pickGot=0;const back=()=>{if(document.hidden)return;document.removeEventListener('visibilitychange',back);setTimeout(()=>{if(!pickGot){pickGot=1;toast('파일 창에서 돌아왔는데 받은 파일이 없어요')}},3000)};
+  setTimeout(()=>document.addEventListener('visibilitychange',back),300);i.click()}
+let pickGot=1;
 /* 파일 여러 개 + zip 묶음: zip 안의 txt·csv를 꺼내 하나씩처럼 씀 (폰 안에서만) */
 const peRead=f=>f.text?f.text():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsText(f)});
 const peBuf=f=>f.arrayBuffer?f.arrayBuffer():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsArrayBuffer(f)});
@@ -3985,7 +3996,7 @@ document.addEventListener('input',e=>{if(e.target.matches?.('[data-kls]')){const
   if(e.target.id==='peQ'){const q=ktNorm(e.target.value),B=$('peBody');B.querySelectorAll('.perow[data-q]').forEach(r=>r.hidden=!!q&&!r.dataset.q.includes(q));B.querySelectorAll('.hsec').forEach(h=>{let n=h.nextElementSibling,any=false;while(n&&!n.classList.contains('hsec')){if(!n.hidden&&n.classList.contains('perow'))any=true;n=n.nextElementSibling}h.hidden=!any&&!!q});return}
   if(e.target.id==='pesQ'){$('pesR').innerHTML=peFind(e.target.value);return}
   if(e.target.id==='spA'||e.target.id==='spB'){const a=$('spA').value,b=$('spB').value,el=$('spSum');if(el)el.textContent=parseD(a)&&parseD(b)&&b>a?spanSum(a,b):'끝나는 날을 시작하는 날보다 뒤로 골라주세요'}if(e.target.id==='bText')nameSug();if(e.target.id==='bText'&&bKind==='note'&&!bnHand)$('bnTo').value=noteGuess(e.target.value);if(e.target.id==='nq')noteList()});
-document.addEventListener('change',e=>{if(e.target.id==='bnTo')bnHand=true;if(e.target.id==='peInFile'&&e.target.files[0]){peIn(e.target.files[0]);e.target.value='';return}if(e.target.matches?.('[data-kli]')){const P=e.target.parentElement,i=P.querySelector('[data-kln]'),q=P.querySelector('[data-kls]'),r=P.querySelector('[data-klr]');if(i){i.hidden=e.target.value!=='+';if(!i.hidden)i.focus()}if(q){q.hidden=e.target.value!=='?';if(r)r.innerHTML='';if(!q.hidden){q.value='';q.focus()}}}if(e.target.matches?.('[data-smn]')){const P=e.target.parentElement,i=P.querySelector('[data-smname]'),q=P.querySelector('[data-kls]'),r=P.querySelector('.klr');if(i){i.hidden=e.target.value!=='+';if(!i.hidden)i.focus()}if(q){q.hidden=e.target.value!=='?';if(r)r.innerHTML='';if(!q.hidden){q.value='';q.focus()}}}if(e.target.id==='peMy'){store.people={...store.people,myorg:e.target.value.trim().slice(0,40)};savePeople();toast('저장했어요')}if(e.target.id==='smFile'||e.target.id==='clFile'){const F=[...e.target.files],k=e.target.id==='clFile'?'cl':'sm';e.target.value='';if(F.length){peProg(`파일 ${F.length}개 준비 중`,.01);setTimeout(()=>smImport(F,k),30)}}if(e.target.id==='ktFile'){const F=[...e.target.files];e.target.value='';if(F.length){peProg(`파일 ${F.length}개 준비 중`,.01);setTimeout(()=>ktImport(F),30)}}});
+document.addEventListener('change',e=>{if(e.target.id==='bnTo')bnHand=true;if(e.target.id==='peInFile')pickGot=1;if(e.target.id==='peInFile'&&e.target.files[0]){peIn(e.target.files[0]);e.target.value='';return}if(e.target.matches?.('[data-kli]')){const P=e.target.parentElement,i=P.querySelector('[data-kln]'),q=P.querySelector('[data-kls]'),r=P.querySelector('[data-klr]');if(i){i.hidden=e.target.value!=='+';if(!i.hidden)i.focus()}if(q){q.hidden=e.target.value!=='?';if(r)r.innerHTML='';if(!q.hidden){q.value='';q.focus()}}}if(e.target.matches?.('[data-smn]')){const P=e.target.parentElement,i=P.querySelector('[data-smname]'),q=P.querySelector('[data-kls]'),r=P.querySelector('.klr');if(i){i.hidden=e.target.value!=='+';if(!i.hidden)i.focus()}if(q){q.hidden=e.target.value!=='?';if(r)r.innerHTML='';if(!q.hidden){q.value='';q.focus()}}}if(e.target.id==='peMy'){store.people={...store.people,myorg:e.target.value.trim().slice(0,40)};savePeople();toast('저장했어요')}if(e.target.id==='smFile'||e.target.id==='clFile'){const F=[...e.target.files],k=e.target.id==='clFile'?'cl':'sm';pickGot=1;e.target.value='';if(!F.length)toast('받은 파일이 0개예요');if(F.length){peProg(`파일 ${F.length}개 준비 중`,.01);setTimeout(()=>smImport(F,k),30)}}if(e.target.id==='ktFile'){const F=[...e.target.files];pickGot=1;e.target.value='';if(!F.length)toast('받은 파일이 0개예요');if(F.length){peProg(`파일 ${F.length}개 준비 중`,.01);setTimeout(()=>ktImport(F),30)}}});
 /* 시작 시간을 고치면 시간대는 그 시간을 따라감 */
 document.addEventListener('change',e=>{const h=e.target.matches?.('.bi [data-k=time]')&&e.target.closest('.bi').querySelector('[data-k=slot]');if(h&&e.target.value)h.value=slotOfTime(e.target.value)});
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-gcw]')){config.gcw={...(config.gcw||{}),[e.target.dataset.gcw]:e.target.value.trim().slice(0,80)};putConfig().then(ok=>{if(ok){toast('캘린더 색 단어를 바꿨어요');gcBackfill()}});return}if(e.target.id==='cRep'){$('cKeyW').hidden=!e.target.checked;return}if(e.target.id==='cLog'){$('cTitleW').hidden=!!e.target.value;return}if(e.target.id==='markW'){config.marks=e.target.value.trim().slice(0,200);render();putConfig().then(ok=>ok&&toast('이름표 단어를 바꿨어요'));return}if(e.target.id==='calSp'){config.calAll=!e.target.checked;if(!config.calAll)delete config.calAll;render();putConfig().then(ok=>ok&&toast(e.target.checked?'달력엔 특별 일정만 보여요':'달력에 일정을 다 보여요'));return}if(e.target.id==='gcTog'){config.gcal=e.target.checked;putConfig().then(ok=>{if(ok){toast(config.gcal?'구글 캘린더 연동을 켰어요':'구글 캘린더 연동을 껐어요');if(config.gcal){gcBackfill();gcTick(true)}renderSettings()}});return}if(e.target.id==='sTier'){config.tier=e.target.value==='default'?'default':'quick';putConfig();return}if(e.target.matches('.bi [data-k=act],.bi [data-k=pid],.bi [data-k=every]')){readBatch();const f=batch[+e.target.closest('.bi').dataset.i].fields,h=f.pid&&planOpen(f.pid.slice(0,10)).find(o=>o.v===f.pid);if(h){f.date=h.d;if(f.act==='옮기기'){f.to=f.to||h.d;if(!f.time||e.target.dataset.k==='pid')f.time=h.time||''}if(f.act==='메모')Object.assign(f,memoF({v:f.pid},f.every==='1',f.memo&&f.memo!==f.mauto?f.memo:f.madd||'',true))}drawBatch();return}if(e.target.matches('.bi [data-k=kind]')){readBatch();const i=+e.target.closest('.bi').dataset.i;batch[i]=convertKind(batch[i],e.target.value);drawBatch();return}if(e.target.id==='imFile'&&e.target.files[0])doImport(e.target.files[0])});
@@ -4164,8 +4175,8 @@ function sheetDB({url,key,storage,send,onStatus=()=>{},onScrub=()=>{}}){
     try{save()}catch(e){if(old)M.docs[p]=old;else delete M.docs[p];throw e}
     if(d!=null&&!syncEq(clean,d)){onScrub();setTimeout(()=>emit([p]),0)}
     later(1200)}
-  /* 한 번에 보내는 양을 줄임: 작은 것(플래너 등)부터, 합쳐서 30만 자 안쪽. 큰 묶음 하나가 시간 초과로 전부를 막지 않게 */
-  const pick=()=>{const L=dirty().map(p=>[p,M.docs[p].d==null?10:JSON.stringify(M.docs[p].d).length]).sort((a,b)=>a[1]-b[1]),out=[];let n=0;for(const [p,z] of L){if(out.length&&(n+z>300000||out.length>=300))break;out.push(p);n+=z}return out};
+  /* 한 번에 보내는 양을 줄임: 작은 것(플래너 등)부터, 합쳐서 12만 자 안쪽. 큰 묶음 하나가 시간 초과로 전부를 막지 않게 */
+  const pick=()=>{const L=dirty().map(p=>[p,M.docs[p].d==null?10:JSON.stringify(M.docs[p].d).length]).sort((a,b)=>a[1]-b[1]),out=[];let n=0;for(const [p,z] of L){if(out.length&&(n+z>120000||out.length>=60))break;out.push(p);n+=z}return out};
   async function once(){
     const ps=pick(),sent={},changes=ps.map(p=>{sent[p]={n:seq[p],d:M.docs[p].d};return {p,d:M.docs[p].d,r:M.docs[p].r}});
     const a=await send(url,{k:key,since:M.rev,changes});
@@ -4184,7 +4195,7 @@ function sheetDB({url,key,storage,send,onStatus=()=>{},onScrub=()=>{}}){
     clearTimeout(timer);
     running=(async()=>{
       let hit=[],ok=true,code='';onStatus({state:'busy',left:dirty().length});
-      try{for(let i=0;i<30;i++){hit.push(...await once());if(!live){live=true;emit();hit.length=0}onStatus({state:'busy',left:dirty().length});if(!dirty().length)break}fails=0}
+      try{for(let i=0;i<60;i++){hit.push(...await once());if(!live){live=true;emit();hit.length=0}onStatus({state:'busy',left:dirty().length});if(!dirty().length)break}fails=0}
       catch(e){ok=false;code=e&&e.code||'offline';fails++}
       const first=!live;live=true;running=null;
       if(first)emit();else if(hit.length)emit(hit);
@@ -4295,17 +4306,17 @@ const linkWhy=c=>{const t=linkText(c);return !t?'연결 코드를 붙여 넣어 
 function readLink(code){try{const m=/PL([12])\.([A-Za-z0-9_\-]+)/.exec(linkText(code));if(!m)return null;
   const o=JSON.parse(atob(m[2].replace(/-/g,'+').replace(/_/g,'/')));
   return /^https:\/\/script\.google\.com\/(a\/)?macros\/[^\s]+\/exec$/.test(o.u)&&/^[0-9a-f]{40,}$/.test(o.k)?{url:o.u,key:o.k,...(m[1]==='2'?{lock:true}:{})}:null}catch(e){return null}}
-async function sheetSend(url,body,ms=40000){
+async function sheetSend(url,body,ms=90000){
   if(navigator.onLine===false)throw {code:'offline'};
   const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
   try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'});
     const tx=await r.text();try{return JSON.parse(tx)}catch(e){throw {code:'bad'}}}catch(e){throw {code:e&&e.code==='bad'?'bad':e&&e.name==='AbortError'?'timeout':'offline'}}finally{clearTimeout(t)}}
 let sync={state:'off',at:0,left:0,code:''};
-const APPV='v57 · 1월 2일';
+const APPV='v58 · 1월 2일';
 const syncText=()=>sync.state==='ok'&&!sync.left?`마지막으로 맞춘 시각 ${pad(new Date(sync.at).getHours())}:${pad(new Date(sync.at).getMinutes())}.`:sync.state==='err'?(sync.code==='auth'?'연결 코드가 맞지 않아요. 연결을 끊고 새 코드를 넣어 주세요.':sync.code==='lock'?'시트의 기록을 풀지 못했어요. 이 기기의 기록은 그대로 있어요.':(sync.code==='timeout'?'시트가 제때 답하지 않았어요(시간 초과). 다시 올려요.':sync.code==='bad'?'시트가 알 수 없는 답을 보냈어요.':'지금은 시트에 닿지 않아요. 연결되면 알아서 올려요.'))+(sync.left?` 아직 못 올린 기록 ${sync.left}건.`:''):'맞추는 중이에요.';
 function onSync(s){sync={...sync,...s,...(s.state==='ok'?{at:Date.now()}:{})};
   if(s.state==='err')setBanner(s.code==='auth'?'구글시트 연결 코드가 맞지 않아요. 설정에서 다시 연결해 주세요. 넣은 내용은 이 기기에 남아 있어요.':s.code==='lock'?'시트에 있는 기록을 풀지 못해서 맞추기를 멈췄어요. 이 기기의 기록은 그대로 있어요.':s.code==='timeout'?'시트가 제때 답하지 않았어요(시간 초과). 넣은 내용은 이 기기에 두었다가 다시 올려요.':s.code==='bad'?'시트가 알 수 없는 답을 보냈어요. 넣은 내용은 이 기기에 있어요. Apps Script를 확인해야 할 수 있어요.':'지금 구글시트에 닿지 않아요. 넣은 내용은 이 기기에 두었다가 연결되면 올려요.');
-  else if(s.state==='busy'&&window.__waitB)setBanner(`시트와 맞추는 중이에요${s.left?' · 남은 기록 '+s.left+'건':''}`);
+  else if(s.state==='busy'&&window.__waitB)setBanner(`시트에 올리는 중${s.left?' · '+s.left+'건':''}`);
   else if(s.state==='ok'){window.__waitB=0;setBanner('')}
   if(s.state==='ok'||APP)notiSoon();
   const el=$('syncLine');if(el)el.textContent=syncText();mkDraw()}
