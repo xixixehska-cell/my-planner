@@ -1,0 +1,26 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>파일 창 시험</title>
+<style>body{background:#2c2c2c;color:#eee;font:15px/1.5 system-ui,sans-serif;margin:0;padding:20px}h1{font-size:18px;margin:0 0 4px}p{color:#aaa;margin:0 0 16px;font-size:13px}
+.b{display:block;width:100%;padding:14px;margin:0 0 10px;background:#3a3a3a;color:#eee;border:1px solid #555;font:inherit;text-align:left}
+.b small{display:block;color:#aaa;font-size:12px}label.b input{display:block;margin-top:8px;color:#ccc;width:100%}
+#log{margin-top:16px;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;word-break:break-all;background:#222;padding:12px;min-height:120px}
+#clr{background:none;border:0;color:#C9A45C;font:inherit;padding:8px 0}</style></head><body>
+<h1>파일 창 시험</h1><p>여러 개를 골라 보고 아래 기록을 캡처해 주세요. 파일은 이 폰에서 이름·종류·크기만 보고, 어디로도 보내지 않아요.</p>
+<label class="b">A · 조건 없음<small>아무 조건 없는 파일 칸</small><input id="A" type="file" multiple></label>
+<label class="b">B · 종류 조건<small>차곡 v58처럼 txt·csv·zip만</small><input id="B" type="file" multiple accept=".txt,.csv,.zip,text/plain,text/csv,application/zip"></label>
+<button class="b" id="C" type="button">C · 차곡 방식<small>숨은 파일 칸을 버튼으로 엶 (차곡 v59와 같음)</small></button>
+<div id="log"></div><button id="clr" type="button">기록 지우기</button>
+<script>
+const t0=performance.now(),L=document.getElementById('log'),ms=()=>Math.round(performance.now()-t0);
+const log=s=>{L.textContent+=`${ms()}ms  ${s}\n`};
+log('시작 · '+navigator.userAgent.replace(/.*(Android [\d.]+).*?(Chrome\/[\d.]+).*/,'$1 · $2'));
+function watch(i,n){i.addEventListener('click',()=>log(`${n} 파일 창 열기`));
+  i.addEventListener('change',()=>{const F=[...i.files];log(`${n} change · ${F.length}개`);F.forEach((f,k)=>log(`   ${k+1}. ${f.name} · ${f.type||'(종류 없음)'} · ${f.size}바이트`));i.value=''});
+  i.addEventListener('input',()=>log(`${n} input · ${i.files.length}개`));
+  i.addEventListener('cancel',()=>log(`${n} cancel (크롬이 고른 게 없다고 알림)`))}
+watch(document.getElementById('A'),'A');watch(document.getElementById('B'),'B');
+const h=document.createElement('input');h.type='file';h.multiple=true;h.hidden=true;document.body.appendChild(h);watch(h,'C');
+document.getElementById('C').onclick=()=>{h.value='';h.click()};
+document.addEventListener('visibilitychange',()=>log('화면 '+(document.hidden?'가려짐':'돌아옴')));
+window.addEventListener('focus',()=>log('창 포커스'));window.addEventListener('blur',()=>log('창 포커스 잃음'));
+document.getElementById('clr').onclick=()=>{L.textContent=''};
+</script></body></html>
