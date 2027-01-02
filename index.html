@@ -3084,8 +3084,8 @@ function renderPeople(){const v=['map','list','imp'].includes(ui.pev)?ui.pev:'ma
   document.querySelectorAll('#peTabs [data-pev]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pev===v));
   const chips=tags.length>1&&v!=='imp'&&L.length?`<div class="hper"><button type="button" data-petag="" aria-pressed="${!tg}">전체</button>${tags.map(t=>`<button type="button" data-petag="${esc(t)}" aria-pressed="${tg===t}"><svg class="sh" viewBox="0 0 12 12" aria-hidden="true">${peShape(t,6,6.3,4.6)}</svg>${esc(t)}</button>`).join('')}</div>`:'';
   const add=`<div class="peadd"><button class="link" type="button" id="peAdd">+ 사람</button></div>`;
-  if(v==='imp'){const I=store.people.imp||{},row=(id,t,sub,d)=>`<label class="perow peimp"><span class="t"><b>${t}</b><small>${sub}</small></span><em>${d?peMD(d)+' 불러옴':'아직 안 함'}</em><input type="file" id="${id}" accept=".txt,.csv,.zip,text/plain,text/csv,application/zip" multiple hidden></label>`;
-    $('peBody').innerHTML=row('ktFile','카톡 불러오기','내보낸 대화 파일 여러 개나 zip 하나, 고를 때 꾹 눌러 여러 개',I.kt)+row('clFile','통화 불러오기','폰에서 뽑은 통화 목록과 연락처 파일',I.cl)+row('smFile','문자 불러오기','폰에서 뽑은 문자 목록과 연락처 파일',I.sm)+((store.people.pend||[]).length?`<button type="button" class="perow todo" id="ktPend"><span class="t"><b>확인할 카톡 이름 ${store.people.pend.length}개</b><small>별명처럼 본명을 모르는 이름</small></span><em>›</em></button>`:'')+((store.people.drop||[]).length?`<button type="button" class="perow" id="ktDrop"><span class="t"><b>빠진 사람 ${store.people.drop.length}명 보기</b><small>최근 1년 연락이 적어 넣지 않은 이름</small></span><em>›</em></button>`:'')+`<button type="button" class="perow" id="peOut"><span class="t"><b>결과 파일로 저장</b><small>사람·모임·연락한 날짜와 수만, 이 기기에 파일로</small></span><em>›</em></button><label class="perow peimp"><span class="t"><b>결과 파일 불러오기</b><small>저장해 둔 결과 파일로 사람 탭을 채워요</small></span><em>›</em><input type="file" id="peInFile" accept=".json,application/json" hidden></label><label class="f" style="margin-top:18px"><span>내 회사 <small style="font-weight:400;color:var(--mut)">업무 관계도에서 같은 회사 사람을 동료로 묶어요</small></span><input id="peMy" maxlength="40" value="${esc(store.people.myorg||'')}" placeholder="회사 이름"></label><p class="pecap" style="text-align:left;margin-top:14px">대화 내용은 이 폰에서만 읽고 남기지 않아요. 날짜와 주고받은 수만 남아요.</p>`+(()=>{const K=store.people.klog;if(!K||!K.rooms.length)return '';return hsec('마지막 카톡 불러오기',`<span>${peMD(K.d)}</span>`)+`<p class="pecap" style="text-align:left;margin:0 0 6px">${K.sum?esc(K.sum)+' · ':''}내 카톡 이름 ${esc(K.me)}${K.bad?` · 읽지 못한 파일 ${K.bad}개`:''}</p>`+K.rooms.map(x=>`<div class="perow" style="cursor:default"><span class="t"><b>${esc(x.r)}</b><small>${x.k}${x.k==='단톡'?` · ${x.n}명 중 연결 ${x.ok}명${x.ask?` · 확인 필요 ${x.ask}명`:''}`:x.ok?' · 연결됨':x.ask?' · 확인 필요':''}${x.w?' · '+esc(x.w):''}</small></span></div>`).join('')})();return}
+  if(v==='imp'){const I=store.people.imp||{},row=(id,t,sub,d)=>`<button type="button" class="perow peimp" data-pick="${id}"><span class="t"><b>${t}</b><small>${sub}</small></span><em>${d?peMD(d)+' 불러옴':'아직 안 함'}</em></button>`;
+    $('peBody').innerHTML=row('ktFile','카톡 불러오기','내보낸 대화 파일 여러 개나 zip 하나, 고를 때 꾹 눌러 여러 개',I.kt)+row('clFile','통화 불러오기','폰에서 뽑은 통화 목록과 연락처 파일',I.cl)+row('smFile','문자 불러오기','폰에서 뽑은 문자 목록과 연락처 파일',I.sm)+((store.people.pend||[]).length?`<button type="button" class="perow todo" id="ktPend"><span class="t"><b>확인할 카톡 이름 ${store.people.pend.length}개</b><small>별명처럼 본명을 모르는 이름</small></span><em>›</em></button>`:'')+((store.people.drop||[]).length?`<button type="button" class="perow" id="ktDrop"><span class="t"><b>빠진 사람 ${store.people.drop.length}명 보기</b><small>최근 1년 연락이 적어 넣지 않은 이름</small></span><em>›</em></button>`:'')+`<button type="button" class="perow" id="peOut"><span class="t"><b>결과 파일로 저장</b><small>사람·모임·연락한 날짜와 수만, 이 기기에 파일로</small></span><em>›</em></button><button type="button" class="perow peimp" data-pick="peInFile"><span class="t"><b>결과 파일 불러오기</b><small>저장해 둔 결과 파일로 사람 탭을 채워요</small></span><em>›</em></button><label class="f" style="margin-top:18px"><span>내 회사 <small style="font-weight:400;color:var(--mut)">업무 관계도에서 같은 회사 사람을 동료로 묶어요</small></span><input id="peMy" maxlength="40" value="${esc(store.people.myorg||'')}" placeholder="회사 이름"></label><p class="pecap" style="text-align:left;margin-top:14px">대화 내용은 이 폰에서만 읽고 남기지 않아요. 날짜와 주고받은 수만 남아요.</p>`+(()=>{const K=store.people.klog;if(!K||!K.rooms.length)return '';return hsec('마지막 카톡 불러오기',`<span>${peMD(K.d)}</span>`)+`<p class="pecap" style="text-align:left;margin:0 0 6px">${K.sum?esc(K.sum)+' · ':''}내 카톡 이름 ${esc(K.me)}${K.bad?` · 읽지 못한 파일 ${K.bad}개`:''}</p>`+K.rooms.map(x=>`<div class="perow" style="cursor:default"><span class="t"><b>${esc(x.r)}</b><small>${x.k}${x.k==='단톡'?` · ${x.n}명 중 연결 ${x.ok}명${x.ask?` · 확인 필요 ${x.ask}명`:''}`:x.ok?' · 연결됨':x.ask?' · 확인 필요':''}${x.w?' · '+esc(x.w):''}</small></span></div>`).join('')})();return}
   if(!L.length){$('peBody').innerHTML=`<p class="empty">아직 사람이 없어요. 가져오기에서 카톡이나 문자를 불러오거나 직접 넣어 주세요.</p>`+add;return}
   if(v==='map'){const work=ui.pemode==='work',mt=work?['동료','출입처','전문가'].filter(t=>L.some(p=>peWork(p)&&peWG(p)===t)):tags.filter(t=>t!=='업무'),mtg=mt.includes(ui.petag)?ui.petag:'';
     const sw=`<div class="hper pemd"><button type="button" data-pemode="me" aria-pressed="${!work}">개인</button><button type="button" data-pemode="work" aria-pressed="${work}">업무</button></div>`;
@@ -3299,6 +3299,10 @@ function peProg(msg,frac){let b=document.getElementById('peProg');if(msg==null){
   if(!b){b=document.createElement('div');b.id='peProg';b.setAttribute('role','status');b.innerHTML='<i></i><span></span>';document.body.appendChild(b)}
   b.querySelector('i').style.width=Math.round(Math.max(.03,Math.min(1,frac||0))*100)+'%';b.querySelector('span').textContent=msg}
 const peYield=()=>new Promise(r=>setTimeout(r,0));
+/* 파일 고르는 칸은 화면 밖 body에 하나씩 고정. 폰에서 파일 창에 갔다 오는 사이 화면이 다시 그려지면
+   안에 있던 칸이 사라져서 고른 파일이 앱에 전달되지 않았음 */
+function pePick(id){let i=document.getElementById(id);if(!i){i=document.createElement('input');i.type='file';i.id=id;i.hidden=true;document.body.appendChild(i)}
+  const json=id==='peInFile';i.accept=json?'.json,application/json':'.txt,.csv,.zip,text/plain,text/csv,application/zip';i.multiple=!json;i.value='';i.click()}
 /* 파일 여러 개 + zip 묶음: zip 안의 txt·csv를 꺼내 하나씩처럼 씀 (폰 안에서만) */
 const peRead=f=>f.text?f.text():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsText(f)});
 const peBuf=f=>f.arrayBuffer?f.arrayBuffer():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsArrayBuffer(f)});
@@ -3856,6 +3860,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#pgDel')){const id=$('pgForm').dataset.id;if(confirm('이 모임을 지울까요? 단톡 기록도 같이 지워져요.')){closeSheet();store.people={...store.people,groups:store.people.groups.filter(g=>g.id!==id),meets:store.people.meets.filter(m=>m.gid!==id)};savePeople()}return}
   const pmt=e.target.closest('[data-pemeet]');if(pmt){openMeet(pmt.dataset.pemeet);return}
   const pe=e.target.closest('[data-pe]');if(pe){ui.pegrp='';if(pe.closest('.pemap')||(ui.tab==='people'&&(ui.pev||'map')==='map'&&ui.pesel)){ui.pesel=pe.dataset.pe;render()}openPerson(pe.dataset.pe);return}
+  const pk=e.target.closest('[data-pick]');if(pk){pePick(pk.dataset.pick);return}
   if(e.target.closest('#peOut')){peOut();return}
   const psp=e.target.closest('[data-pesplit]');if(psp){openPeSplit(psp.dataset.pesplit);return}
   const psk=e.target.closest('[data-pesk]');if(psk){psk.setAttribute('aria-pressed',psk.getAttribute('aria-pressed')!=='true');return}
@@ -4159,8 +4164,10 @@ function sheetDB({url,key,storage,send,onStatus=()=>{},onScrub=()=>{}}){
     try{save()}catch(e){if(old)M.docs[p]=old;else delete M.docs[p];throw e}
     if(d!=null&&!syncEq(clean,d)){onScrub();setTimeout(()=>emit([p]),0)}
     later(1200)}
+  /* 한 번에 보내는 양을 줄임: 작은 것(플래너 등)부터, 합쳐서 30만 자 안쪽. 큰 묶음 하나가 시간 초과로 전부를 막지 않게 */
+  const pick=()=>{const L=dirty().map(p=>[p,M.docs[p].d==null?10:JSON.stringify(M.docs[p].d).length]).sort((a,b)=>a[1]-b[1]),out=[];let n=0;for(const [p,z] of L){if(out.length&&(n+z>300000||out.length>=300))break;out.push(p);n+=z}return out};
   async function once(){
-    const ps=dirty().slice(0,300),sent={},changes=ps.map(p=>{sent[p]={n:seq[p],d:M.docs[p].d};return {p,d:M.docs[p].d,r:M.docs[p].r}});
+    const ps=pick(),sent={},changes=ps.map(p=>{sent[p]={n:seq[p],d:M.docs[p].d};return {p,d:M.docs[p].d,r:M.docs[p].r}});
     const a=await send(url,{k:key,since:M.rev,changes});
     if(!a||!a.ok)throw {code:a&&a.e||'bad'};
     const hit=[];
@@ -4177,7 +4184,7 @@ function sheetDB({url,key,storage,send,onStatus=()=>{},onScrub=()=>{}}){
     clearTimeout(timer);
     running=(async()=>{
       let hit=[],ok=true,code='';onStatus({state:'busy',left:dirty().length});
-      try{for(let i=0;i<5;i++){hit.push(...await once());if(!dirty().length)break}fails=0}
+      try{for(let i=0;i<30;i++){hit.push(...await once());if(!dirty().length)break}fails=0}
       catch(e){ok=false;code=e&&e.code||'offline';fails++}
       const first=!live;live=true;running=null;
       if(first)emit();else if(hit.length)emit(hit);
