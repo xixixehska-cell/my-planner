@@ -1,5 +1,5 @@
 /* 앱 껍데기만 보관. 기록은 보관하지 않음 */
-const SHELL='planner-shell-v38',FONTS='planner-fonts-v1';
+const SHELL='planner-shell-v39',FONTS='planner-fonts-v1';
 const HOME=new URL('./',self.location).href;
 const FILES=['','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png','badge-96.png'].map(p=>HOME+p);
 self.addEventListener('install',e=>e.waitUntil(caches.open(SHELL).then(c=>c.addAll(FILES.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
